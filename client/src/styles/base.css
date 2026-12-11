@@ -1,0 +1,58 @@
+/* Colours, fonts, resets, form controls and buttons used everywhere. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: "DM Sans", sans-serif;
+  color: #243128;
+  background: #f5f7f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --green-950: #183c2b;
+  --green-900: #204a35;
+  --green-800: #2c5a40;
+  --green-700: #3c7551;
+  --green-600: #558a61;
+  --green-100: #e8f1e7;
+  --green-50: #f3f8f1;
+  --cream: #fbfaf5;
+  --gold: #d6a84d;
+  --ink: #243128;
+  --muted: #7c887e;
+  --line: #e7ece4;
+  --white: #ffffff;
+  --danger: #c0574a;
+  --shadow: 0 12px 35px rgba(32, 74, 53, .055);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: #f5f7f2; }
+a { color: #4e8055; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(85,138,97,.28); outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Form controls */
+form { min-width: 0; }
+label { display: grid; gap: 7px; color: #5f7062; font-size: 11px; font-weight: 700; }
+input, select, textarea { width: 100%; min-width: 0; border: 1px solid #dfe7dc; border-radius: 9px; padding: 11px 12px; background: #fff; color: #2b4030; font-size: 12px; transition: border-color .2s, box-shadow .2s; }
+input::placeholder, textarea::placeholder { color: #a2aca3; }
+input:focus, select:focus, textarea:focus { border-color: #81a981; box-shadow: 0 0 0 3px rgba(91,142,92,.09); outline: none; }
+input:disabled, select:disabled { background: #f4f6f2; color: #8a958b; }
+
+/* Buttons */
+form button[type="submit"], .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 15px; border: 0; border-radius: 9px; background: #2f6542; color: #fff; font-size: 12px; font-weight: 800; transition: .2s ease; }
+form button[type="submit"]:hover:not(:disabled), .primary-button:hover:not(:disabled) { background: #214b31; transform: translateY(-1px); }
+.secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1px solid #dfe7dc; border-radius: 9px; background: #fff; color: #536a57; padding: 10px 13px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.secondary-button:hover { background: #f4f8f1; }
+.danger-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 0; border-radius: 9px; background: var(--danger); color: #fff; padding: 10px 15px; font-size: 12px; font-weight: 800; }
+.danger-button:hover { background: #a8483c; }
+.icon-button { display: grid; place-items: center; flex: 0 0 auto; width: 38px; height: 38px; border: 1px solid #e1e9df; border-radius: 9px; color: #5d815f; background: #fff; }
+.icon-button:hover { background: #eff6eb; }
+.icon-button.danger { color: #c56c60; }
+.icon-button.danger:hover { background: #fff0ed; border-color: #f0d1cc; }
+
+/* Small shared text styles */
+.eyebrow { display: inline-block; color: #829181; font-size: 9px; letter-spacing: .15em; font-weight: 800; }
+.loading-text, .page-loading { color: #89958b; font-size: 12px; }
+.page-loading { display: grid; place-items: center; min-height: 100vh; padding: 24px; margin: 0; }

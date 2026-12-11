@@ -1,0 +1,54 @@
+// Feed calculations. Pure functions: no database, so they are easy to test.
+
+// Share of the day's feed given at each feeding time.
+export const FEED_SPLIT = { morning: 0.36, afternoon: 0.28, evening: 0.36 };
+
+// Grams of feed per bird per day, by bird type and age in weeks.
+export function dailyFeedGrams(birdType, ageWeeks) {
+  if (birdType === "Broilers") {
+    if (ageWeeks <= 2) return 35;
+    if (ageWeeks <= 5) return 95;
+    return 145;
+  }
+  if (birdType === "Noilers") {
+    if (ageWeeks <= 4) return 45;
+    if (ageWeeks <= 12) return 85;
+    return 115;
+  }
+  // Layers
+  if (ageWeeks <= 6) return 45;
+  if (ageWeeks <= 17) return 80;
+  return 120;
+}
+
+const round = (value) => Math.round(value * 1000) / 1000;
+
+function splitByTime(totalKg) {
+  return {
+    total: round(totalKg),
+    morning: round(totalKg * FEED_SPLIT.morning),
+    afternoon: round(totalKg * FEED_SPLIT.afternoon),
+    evening: round(totalKg * FEED_SPLIT.evening),
+  };
+}
+
+// batches: described batches (with alive and ageWeeks). Each batch is
+// calculated from its own type and age, then the batches are added together.
+export function buildFeedPlan(batches = []) {
+  const rows = batches
+    .filter((batch) => batch.alive > 0)
+    .map((batch) => {
+      const gramsPerBird = dailyFeedGrams(batch.birdType, batch.ageWeeks);
+      return {
+        batch: { id: batch.id, birdType: batch.birdType, arrivalDate: batch.arrivalDate, ageWeeks: batch.ageWeeks, alive: batch.alive },
+        gramsPerBird,
+        ...splitByTime((batch.alive * gramsPerBird) / 1000),
+      };
+    });
+  const totalKg = rows.reduce((sum, row) => sum + (row.batch.alive * row.gramsPerBird) / 1000, 0);
+  return {
+    rows,
+    birds: rows.reduce((sum, row) => sum + row.batch.alive, 0),
+    ...splitByTime(totalKg),
+  };
+}
