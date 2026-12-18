@@ -1,11 +1,11 @@
-// Brand, navigation (only the pages this role can open) and the role card.
+// Brand, signed-in profile, role-filtered navigation and sign-out.
 import { NavLink } from "react-router-dom";
-import { Bird } from "lucide-react";
+import { Bird, LogOut, UserRound } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { pages } from "../lib/navigation.js";
 
 export default function Sidebar() {
-  const { role, canRead } = useAuth();
+  const { user, role, canRead, logout } = useAuth();
 
   return (
     <aside className="sidebar">
@@ -16,6 +16,10 @@ export default function Sidebar() {
           <strong>Farm Manager</strong>
         </div>
       </div>
+      {role && <div className="sidebar-profile">
+        <UserRound size={18} aria-hidden="true" />
+        <div><span>{role.label}</span><strong>{user?.name}</strong></div>
+      </div>}
       <nav>
         {pages
           .filter((page) => canRead(page.area))
@@ -29,13 +33,7 @@ export default function Sidebar() {
             );
           })}
       </nav>
-      {role && (
-        <div className="sidebar-user">
-          <span>Current access</span>
-          <strong>{role.label}</strong>
-          <small>{role.description}</small>
-        </div>
-      )}
+      <button className="sidebar-signout" type="button" onClick={logout}><LogOut size={17} aria-hidden="true" />Sign out</button>
     </aside>
   );
 }

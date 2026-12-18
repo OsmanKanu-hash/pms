@@ -5,8 +5,8 @@ export default function FormButtons({ isEditing, isSaving, addLabel, saveLabel, 
   return (
     <>
       <button type="submit" disabled={isSaving}>
-        {isEditing ? <Save size={18} /> : <Plus size={18} />}
-        {isEditing ? saveLabel : addLabel}
+        {isSaving ? <Save size={18} aria-hidden="true" /> : isEditing ? <Save size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+        {isSaving ? "Saving…" : isEditing ? saveLabel : addLabel}
       </button>
       {isEditing && (
         <button className="secondary-button" type="button" onClick={onCancel}>

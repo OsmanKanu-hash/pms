@@ -13,11 +13,11 @@ export default function AppShell() {
   }, [pathname]);
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell ${pathname === "/birds" ? "birds-app-shell" : ""}`}>
       <Sidebar />
       <section className="workspace">
-        <Topbar />
-        <MetricsBar />
+        {pathname !== "/birds" && <Topbar />}
+        {pathname !== "/birds" && <MetricsBar />}
         <div className="page-panel">
           <Outlet />
         </div>
