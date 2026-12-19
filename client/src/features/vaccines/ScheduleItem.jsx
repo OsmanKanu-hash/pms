@@ -1,28 +1,37 @@
-import { Check } from "lucide-react";
-import { shortDate } from "../../lib/format.js";
+// One vaccine on a batch's checklist. People who can edit tick it off with a
+// real checkbox (the whole row is its label); others see the status only.
+import { CircleCheck, Circle } from "lucide-react";
+import Badge from "../../components/Badge.jsx";
+import { STATUS, dueText } from "./schedule.js";
 
-const STATUS_LABELS = { done: "Done", overdue: "Overdue", due: "Due now", upcoming: "Upcoming" };
+export default function ScheduleItem({ item, batch, todayKey, canEdit, disabled, onToggle }) {
+  const status = STATUS[item.status] ?? STATUS.upcoming;
+  const id = `vaccine-${item.vaccineId}`;
+  const Row = canEdit ? "label" : "div";
 
-// One vaccine on the checklist. Clicking it marks it done or not done.
-export default function ScheduleItem({ item, canEdit, disabled, onToggle }) {
   return (
-    <button
-      className={`schedule-item ${item.status}`}
-      type="button"
-      onClick={onToggle}
-      disabled={!canEdit || disabled}
-      aria-pressed={item.completed}
-    >
-      <span className="schedule-age">{item.ageLabel}</span>
-      <span className="schedule-text">
-        <strong>{item.name}</strong>
-        <small>{item.note}</small>
-      </span>
-      <span className="schedule-status">
-        {item.completed && <Check size={14} aria-hidden="true" />}
-        {STATUS_LABELS[item.status]}
-        {item.completedOn && ` · ${shortDate(item.completedOn)}`}
-      </span>
-    </button>
+    <li className={`vaccine-item status-${item.status}`}>
+      <Row className="vaccine-row" {...(canEdit && { htmlFor: id })}>
+        <span className="vaccine-check">
+          {canEdit ? (
+            <input id={id} type="checkbox" checked={item.completed} disabled={disabled} onChange={onToggle} aria-describedby={`${id}-due`} />
+          ) : item.completed ? (
+            <CircleCheck size={20} aria-hidden="true" />
+          ) : (
+            <Circle size={20} aria-hidden="true" />
+          )}
+        </span>
+        <span className="vaccine-body">
+          <span className="vaccine-name">{item.name}</span>
+          <span className="vaccine-note">{item.note}</span>
+        </span>
+        <span className="vaccine-meta">
+          <Badge tone={status.tone}>{status.label}</Badge>
+          <span className="vaccine-due" id={`${id}-due`}>
+            <span className="vaccine-age">{item.ageLabel}</span> · {dueText(batch, item, todayKey)}
+          </span>
+        </span>
+      </Row>
+    </li>
   );
 }

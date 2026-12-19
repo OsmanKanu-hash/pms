@@ -1,212 +1,176 @@
-import { Bird, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+// Birds: headline totals, the batch list (search, filter, pages) and a
+// breakdown by type. Batches are added and edited in a dialog.
+// This page is the reference layout for the other record pages.
+import { Bird, Egg, HeartPulse, Plus, Skull } from "lucide-react";
+import { useMemo } from "react";
 import { BIRD_TYPES } from "@shared/permissions.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
+import Badge from "../../components/Badge.jsx";
+import Card from "../../components/Card.jsx";
+import BarChart from "../../components/charts/BarChart.jsx";
+import Dialog from "../../components/Dialog.jsx";
+import EmptyState from "../../components/EmptyState.jsx";
+import ListToolbar from "../../components/ListToolbar.jsx";
 import Notice from "../../components/Notice.jsx";
-import QueryState from "../../components/QueryState.jsx";
+import Pagination from "../../components/Pagination.jsx";
 import RowActions from "../../components/RowActions.jsx";
+import StatCard from "../../components/StatCard.jsx";
 import Table from "../../components/Table.jsx";
-import { useCrudForm } from "../../hooks/useCrudForm.js";
-import { formatNumber, shortDate, today } from "../../lib/format.js";
+import { useListControls } from "../../hooks/useListControls.js";
+import { useRecordDialog } from "../../hooks/useRecordDialog.js";
+import PageActions from "../../layout/PageActions.jsx";
+import { formatNumber, longDate, percentOf, shortDate, today } from "../../lib/format.js";
 import BatchForm from "./BatchForm.jsx";
+import { colorForBirdType } from "./birdTypes.js";
 import { useBatchMutations, useBatches } from "./useBatches.js";
 
-const emptyBatch = () => ({ birdType: "Layers", initialCount: "", arrivalDate: today(), ageAtArrivalWeeks: "" });
+const deathsIn = (batch) => Number(batch.deaths ?? Math.max(0, Number(batch.initialCount || 0) - Number(batch.alive || 0)));
+
+function validate(values) {
+  const count = Number(values.initialCount);
+  const age = Number(values.ageAtArrivalWeeks);
+  return {
+    initialCount: (!values.initialCount || count < 1 || !Number.isInteger(count)) && "Enter a whole number of at least 1 bird.",
+    arrivalDate: (!values.arrivalDate || values.arrivalDate > today()) && "Choose today or an earlier date.",
+    ageAtArrivalWeeks: (values.ageAtArrivalWeeks === "" || age < 0 || !Number.isInteger(age)) && "Enter a whole number of weeks, starting at 0.",
+  };
+}
 
 export default function BirdsPage() {
   const canEdit = useAuth().canWrite("birds");
   const batchesQuery = useBatches();
-  const batches = batchesQuery.data ?? [];
-  const { save, remove, error, isSaving } = useBatchMutations();
-  const form = useCrudForm(emptyBatch);
-  const [success, setSuccess] = useState("");
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(() => window.matchMedia("(max-width: 520px)").matches ? 2 : 5);
-  const [formOpen, setFormOpen] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState({});
+  const batches = useMemo(() => batchesQuery.data ?? [], [batchesQuery.data]);
+  const loading = batchesQuery.isLoading;
 
-  useEffect(() => {
-    const compact = window.matchMedia("(max-width: 520px)");
-    const updatePageSize = () => setPageSize(compact.matches ? 2 : 5);
-    compact.addEventListener("change", updatePageSize);
-    return () => compact.removeEventListener("change", updatePageSize);
-  }, []);
+  const editor = useRecordDialog({
+    mutations: useBatchMutations(),
+    createEmpty: () => ({ birdType: "Layers", initialCount: "", arrivalDate: today(), ageAtArrivalWeeks: "" }),
+    validate,
+    toPayload: (values) => ({
+      birdType: values.birdType,
+      initialCount: Number(values.initialCount),
+      arrivalDate: values.arrivalDate,
+      ageAtArrivalWeeks: Number(values.ageAtArrivalWeeks),
+    }),
+    messages: { created: "Bird batch registered.", updated: "Batch details saved.", removed: "Batch removed." },
+  });
 
-  const filteredBatches = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return batches.filter((batch) => {
-      const matchesType = !typeFilter || batch.birdType === typeFilter;
-      const matchesSearch = !query || [batch.birdType, batch.arrivalDate, batch.initialCount, batch.alive, batch.ageWeeks]
-        .some((value) => String(value).toLowerCase().includes(query));
-      return matchesType && matchesSearch;
-    });
-  }, [batches, search, typeFilter]);
-  const pageCount = Math.max(1, Math.ceil(filteredBatches.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const visibleBatches = filteredBatches.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const typeTotals = useMemo(() => BIRD_TYPES.map((type) => ({
-    type,
-    birds: batches.filter((batch) => batch.birdType === type).reduce((total, batch) => total + Number(batch.initialCount || 0), 0),
-  })), [batches]);
-  const largestTypeTotal = Math.max(1, ...typeTotals.map(({ birds }) => birds));
-  const birdStats = useMemo(() => batches.reduce((totals, batch) => {
-    const registered = Number(batch.initialCount || 0);
-    const alive = Number(batch.alive || 0);
-    totals.registered += registered;
-    totals.deaths += Number(batch.deaths ?? Math.max(0, registered - alive));
-    totals.available += alive;
-    if (batch.birdType === "Layers") totals.layersPresent += alive;
-    return totals;
-  }, { registered: 0, deaths: 0, available: 0, layersPresent: 0 }), [batches]);
+  const list = useListControls(batches, {
+    matches: (batch, query, type) => (!type || batch.birdType === type)
+      && (!query || [batch.birdType, batch.arrivalDate, longDate(batch.arrivalDate), batch.initialCount, batch.alive, `${batch.ageWeeks} weeks`]
+        .some((value) => String(value).toLowerCase().includes(query))),
+  });
 
-  function updateFilter(setter, value) {
-    setter(value);
-    setPage(1);
-  }
+  const totals = useMemo(() => batches.reduce((sum, batch) => {
+    sum.registered += Number(batch.initialCount || 0);
+    sum.alive += Number(batch.alive || 0);
+    sum.deaths += deathsIn(batch);
+    if (batch.birdType === "Layers") sum.layers += Number(batch.alive || 0);
+    return sum;
+  }, { registered: 0, alive: 0, deaths: 0, layers: 0 }), [batches]);
 
-  async function submit(event) {
-    event.preventDefault();
-    setSuccess("");
-    const errors = {};
-    if (!form.values.initialCount || Number(form.values.initialCount) < 1 || !Number.isInteger(Number(form.values.initialCount))) {
-      errors.initialCount = "Enter a whole number of at least 1 bird.";
-    }
-    if (!form.values.arrivalDate || form.values.arrivalDate > today()) {
-      errors.arrivalDate = "Choose today or an earlier arrival date.";
-    }
-    if (form.values.ageAtArrivalWeeks === "" || Number(form.values.ageAtArrivalWeeks) < 0 || !Number.isInteger(Number(form.values.ageAtArrivalWeeks))) {
-      errors.ageAtArrivalWeeks = "Enter a whole number of weeks, starting at 0.";
-    }
-    setFieldErrors(errors);
-    if (Object.keys(errors).length) return;
+  const aliveByType = useMemo(() => BIRD_TYPES.map((type) => {
+    const alive = batches.filter((batch) => batch.birdType === type).reduce((sum, batch) => sum + Number(batch.alive || 0), 0);
+    return { label: type, value: alive, displayValue: formatNumber(alive), detail: `${percentOf(alive, totals.alive)}% of live birds`, color: colorForBirdType(type) };
+  }), [batches, totals.alive]);
 
-    const saved = await save(form.editingId, {
-      birdType: form.values.birdType,
-      initialCount: Number(form.values.initialCount),
-      arrivalDate: form.values.arrivalDate,
-      ageAtArrivalWeeks: Number(form.values.ageAtArrivalWeeks),
-    });
-    if (saved) {
-      setSuccess(form.isEditing ? "Batch details saved." : "Bird batch registered successfully.");
-      form.reset();
-      setFieldErrors({});
-      setFormOpen(false);
-    }
-  }
-
-  function edit(batch) {
-    setSuccess("");
-    setFieldErrors({});
-    form.startEdit(batch.id, {
-      birdType: batch.birdType,
-      initialCount: String(batch.initialCount),
-      arrivalDate: batch.arrivalDate,
-      ageAtArrivalWeeks: String(batch.ageAtArrivalWeeks),
-    });
-    setFormOpen(true);
-  }
-
-  async function removeBatch(batch) {
-    if (form.editingId === batch.id) form.reset();
-    await remove(batch.id);
-  }
+  const recordButton = (
+    <button className="primary-button" type="button" onClick={() => editor.openCreate()}>
+      <Plus size={16} aria-hidden="true" />
+      Record new birds
+    </button>
+  );
 
   return (
-    <section className="module birds-page">
-      <header className="birds-page-header">
-        <div className="birds-page-tools">
-          <div className="birds-filters">
-            <label className="birds-search">
-              <span>Search batches</span>
-              <input type="search" value={search} onChange={(event) => updateFilter(setSearch, event.target.value)} placeholder="Search batches" />
-            </label>
-            <label className="birds-type-filter">
-              <span>Bird type</span>
-              <select value={typeFilter} onChange={(event) => updateFilter(setTypeFilter, event.target.value)}>
-                <option value="">All types</option>
-                {BIRD_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
-              </select>
-            </label>
-          </div>
-          {canEdit && <button className="primary-button" type="button" onClick={() => { setSuccess(""); setFormOpen(true); }}><Plus size={18} aria-hidden="true" />Record new birds</button>}
-        </div>
-      </header>
-      <section className="birds-summary" aria-label="Farm bird summary">
-        <article><span>Birds registered</span><strong>{formatNumber(birdStats.registered)}</strong><small>Total across registered batches</small></article>
-        <article className="warning"><span>Deaths recorded</span><strong>{formatNumber(birdStats.deaths)}</strong><small>Recorded batch losses</small></article>
-        <article className="highlight"><span>Birds available</span><strong>{formatNumber(birdStats.available)}</strong><small>Alive across all batches</small></article>
-        <article className="info"><span>Layers present</span><strong>{formatNumber(birdStats.layersPresent)}</strong><small>Living layer birds</small></article>
+    <div className="page-stack">
+      {canEdit && <PageActions>{recordButton}</PageActions>}
+
+      {batchesQuery.error && <Notice tone="error">{batchesQuery.error.message}</Notice>}
+      <Notice tone="error">{editor.pageError}</Notice>
+
+      <section className="stat-grid" aria-label="Bird totals">
+        <StatCard label="Birds registered" value={formatNumber(totals.registered)} hint={`Across ${formatNumber(batches.length)} ${batches.length === 1 ? "batch" : "batches"}`} icon={Bird} tone="brand" loading={loading} />
+        <StatCard label="Alive now" value={formatNumber(totals.alive)} hint={`${percentOf(totals.alive, totals.registered)}% survival`} icon={HeartPulse} tone="success" loading={loading} />
+        <StatCard label="Deaths recorded" value={formatNumber(totals.deaths)} hint={`${percentOf(totals.deaths, totals.registered)}% of registered birds`} icon={Skull} tone="danger" loading={loading} />
+        <StatCard label="Layers alive" value={formatNumber(totals.layers)} hint="Counted for egg production" icon={Egg} tone="warning" loading={loading} />
       </section>
-      <Notice tone="success">{success}</Notice>
-      <Notice tone="error">{error}</Notice>
-      <QueryState queries={[batchesQuery]} />
-      <div className="birds-list">
-        <section className="birds-records" aria-label="Registered bird batches">
-        <Table
-          headers={["Type", "Registered", "Alive now", "Arrival", "Age now"]}
-          numericColumns={[1, 2, 4]}
-          showActions={canEdit}
-          empty={search || typeFilter ? (
-            <div className="empty-state">
-              <Bird size={25} aria-hidden="true" />
-              <strong>No matching batches</strong>
-              <p>Try a different search or bird type.</p>
+
+      <div className="split-layout">
+        <Card flush aria-label="Bird batches">
+          <ListToolbar
+            list={list}
+            searchLabel="Search batches"
+            filterLabel="Bird type"
+            allLabel="All bird types"
+            filterOptions={BIRD_TYPES.map((type) => ({ value: type, label: type }))}
+          />
+          <Table
+            caption="Bird batches"
+            headers={["Batch", "Arrived", "Age", "Registered", "Alive", "Deaths"]}
+            numericColumns={[3, 4, 5]}
+            showActions={canEdit}
+            loading={loading}
+            stackOnMobile
+            empty={list.isFiltering ? (
+              <EmptyState icon={Bird} title="No matching batches" description="Try a different search or bird type."
+                action={<button className="secondary-button" type="button" onClick={list.clear}>Clear filters</button>} />
+            ) : (
+              <EmptyState icon={Bird} title="No batches yet"
+                description={canEdit ? "Record your first arrival to start tracking your flock." : "Batches appear here once they are registered."}
+                action={canEdit && recordButton} />
+            )}
+            rows={list.visible.map((batch) => ({
+              key: batch.id,
+              cells: [
+                <Badge key="type" dot={colorForBirdType(batch.birdType)}>{batch.birdType}</Badge>,
+                longDate(batch.arrivalDate),
+                `${formatNumber(batch.ageWeeks)} ${batch.ageWeeks === 1 ? "week" : "weeks"}`,
+                formatNumber(batch.initialCount),
+                <strong key="alive" className="cell-strong">{formatNumber(batch.alive)}</strong>,
+                deathsIn(batch) > 0 ? <span key="deaths" className="cell-danger">{formatNumber(deathsIn(batch))}</span> : <span key="deaths" className="cell-muted">0</span>,
+              ],
+              actions: (
+                <RowActions
+                  label={`${batch.birdType} batch from ${shortDate(batch.arrivalDate)}`}
+                  onEdit={() => editor.openEdit(batch.id, {
+                    birdType: batch.birdType,
+                    initialCount: String(batch.initialCount),
+                    arrivalDate: batch.arrivalDate,
+                    ageAtArrivalWeeks: String(batch.ageAtArrivalWeeks),
+                  })}
+                  onDelete={() => editor.removeRecord(batch.id)}
+                  confirmTitle="Remove this batch?"
+                  confirmMessage="A batch that has egg or mortality records is archived instead of deleted, so its history is kept."
+                  confirmLabel="Remove batch"
+                />
+              ),
+            }))}
+          />
+          {!loading && <Pagination page={list.page} pageSize={list.pageSize} total={list.filtered.length} onPageChange={list.setPage} label="Bird batch pages" />}
+        </Card>
+
+        <Card title="Live birds by type" description="Share of the birds alive today.">
+          {loading ? (
+            <div className="skeleton-stack" aria-hidden="true">
+              <span className="loading-skeleton" /><span className="loading-skeleton" /><span className="loading-skeleton" />
             </div>
+          ) : totals.alive > 0 ? (
+            <BarChart bars={aliveByType} maxValue={totals.alive} />
           ) : (
-            <div className="empty-state">
-              <Bird size={25} aria-hidden="true" />
-              <strong>No batches registered yet</strong>
-              <p>Register your first arrival using the form above.</p>
-            </div>
+            <p className="card-empty-text">No live birds recorded yet.</p>
           )}
-          rows={visibleBatches.map((batch) => ({
-            key: batch.id,
-            cells: [<span className="birds-type-pill" key="type">{batch.birdType}</span>, formatNumber(batch.initialCount), formatNumber(batch.alive), shortDate(batch.arrivalDate), `${batch.ageWeeks} weeks`],
-            actions: (
-              <RowActions
-                onEdit={() => edit(batch)}
-                onDelete={() => removeBatch(batch)}
-                confirmTitle="Remove this batch?"
-                confirmMessage="A batch that has egg or mortality records is archived instead of deleted, so its history is kept."
-                confirmLabel="Remove"
-              />
-            ),
-          }))}
-        />
-        {filteredBatches.length > 0 && <nav className="birds-pagination" aria-label="Bird batch pages">
-          <span>Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, filteredBatches.length)} of {filteredBatches.length}</span>
-          <div>
-            <button type="button" className="secondary-button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage === 1}>Previous</button>
-            <span aria-current="page">Page {currentPage} of {pageCount}</span>
-            <button type="button" className="secondary-button" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={currentPage === pageCount}>Next</button>
-          </div>
-        </nav>}
-        </section>
-        <aside className="birds-overview" aria-label="Bird batch tools and breakdown">
-          <section className="birds-quick-actions" aria-labelledby="birds-actions-title">
-            <span className="eyebrow">QUICK ACTIONS</span>
-            <h3 id="birds-actions-title">Batch tools</h3>
-            {canEdit && <button className="birds-quick-button" type="button" onClick={() => { setSuccess(""); form.reset(); setFormOpen(true); }}><Plus size={16} aria-hidden="true" />Record new birds</button>}
-            <button className="birds-quick-button secondary" type="button" onClick={() => { setSearch(""); setTypeFilter(""); setPage(1); }}>Clear search and filters</button>
-          </section>
-          <section className="birds-type-distribution" aria-labelledby="birds-type-title">
-            <span className="eyebrow">BATCH BREAKDOWN</span>
-            <h3 id="birds-type-title">Birds by type</h3>
-            {typeTotals.map(({ type, birds }) => <div className="birds-type-row" key={type}>
-              <div><span>{type}</span><strong>{formatNumber(birds)}</strong></div>
-              <div className="birds-type-track" aria-label={`${type}: ${formatNumber(birds)} birds`}><span style={{ width: `${(birds / largestTypeTotal) * 100}%` }} /></div>
-            </div>)}
-          </section>
-        </aside>
+        </Card>
       </div>
-      {formOpen && <div className="dialog-backdrop birds-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSaving) { form.reset(); setFormOpen(false); setFieldErrors({}); } }}>
-        <section className="dialog birds-dialog" role="dialog" aria-modal="true" aria-labelledby="birds-register-title">
-          <header className="birds-dialog-heading"><div><span className="eyebrow">NEW ARRIVAL</span><h3 id="birds-register-title">{form.isEditing ? "Edit bird batch" : "Record new birds"}</h3><p>Add the arrival details for this flock.</p></div><button type="button" className="icon-button" aria-label="Close form" disabled={isSaving} onClick={() => { form.reset(); setFormOpen(false); setFieldErrors({}); }}><X size={18} /></button></header>
-          <BatchForm form={form} onSubmit={submit} isSaving={isSaving} fieldErrors={fieldErrors} onChange={() => { setSuccess(""); setFieldErrors({}); }} onCancel={() => { form.reset(); setFormOpen(false); setFieldErrors({}); }} />
-        </section>
-      </div>}
-    </section>
+
+      <Dialog
+        open={editor.isOpen}
+        title={editor.isEditing ? "Edit bird batch" : "Record new birds"}
+        description={editor.isEditing ? "Correct the details of this batch." : "Add the details of a new arrival."}
+        onClose={editor.close}
+        dismissible={!editor.isSaving}
+      >
+        <BatchForm editor={editor} />
+      </Dialog>
+    </div>
   );
 }

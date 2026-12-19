@@ -13,12 +13,16 @@ export function formatNumber(value) {
 }
 
 export function formatKg(value) {
-  return `${(Number(value) || 0).toFixed(1)} kg`;
+  return `${(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`;
 }
 
 export function formatLeones(value) {
-  const amount = Number(value) || 0;
-  return `Le ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  return `Le ${formatAmount(value)}`;
+}
+
+// An amount of money without the currency, e.g. "16,020,000" or "1,250.5".
+export function formatAmount(value) {
+  return (Number(value) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
 // "2026-05-16" -> "May 16". Built from the parts so the time zone cannot shift the day.
@@ -44,4 +48,35 @@ export function batchLabel(batch) {
   if (!batch) return "Unknown batch";
   const arrived = batch.arrivalDate ?? batch.batchArrivalDate;
   return `${batch.birdType ?? "Layers"} · arrived ${shortDate(arrived)}`;
+}
+
+// "Amina Kamara" -> "AK", for avatars.
+export function initials(name) {
+  const letters = (name ?? "").split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("");
+  return letters.toUpperCase() || "?";
+}
+
+// "2026-12-19" moved by a number of days (negative for earlier), in local time.
+export function shiftDate(dateKey, days) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(year, month - 1, day + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+// part as a percentage of whole, to one decimal place; 0 when whole is 0.
+// Whole days from one "YYYY-MM-DD" date to another; negative if `to` is earlier.
+export function daysBetween(from, to) {
+  const utc = (key) => { const [year, month, day] = key.split("-").map(Number); return Date.UTC(year, month - 1, day); };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+}
+
+export function percentOf(part, whole) {
+  return whole ? Math.round((part / whole) * 1000) / 10 : 0;
+}
+
+// "2026-12-19" -> "Dec 19, 2026", for tables that span more than one year.
+export function longDate(value) {
+  if (!value) return "No date";
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }

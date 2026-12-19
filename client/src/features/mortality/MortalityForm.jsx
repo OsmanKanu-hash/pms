@@ -1,34 +1,42 @@
-import FormButtons from "../../components/FormButtons.jsx";
+// Add / edit form for a mortality record, shown in the Mortality page dialog.
+// editor comes from useRecordDialog. knownCauses are causes already recorded,
+// offered as suggestions so the same cause is written the same way each time.
+import Field from "../../components/Field.jsx";
+import FormActions from "../../components/FormActions.jsx";
+import Notice from "../../components/Notice.jsx";
 import { batchLabel, formatNumber, today } from "../../lib/format.js";
 
-export default function MortalityForm({ form, batches, onSubmit, isSaving }) {
-  const { values, field } = form;
+export default function MortalityForm({ editor, batches, knownCauses }) {
+  const { values, field, fieldErrors: errors } = editor;
+  const selected = batches.find((batch) => batch.id === values.batchId);
+  // An edited record can belong to a batch that is no longer active.
+  const missingBatch = values.batchId && !selected;
+
   return (
-    <form className="compact-form" onSubmit={onSubmit}>
-      <label>
-        Batch
-        <select value={values.batchId} onChange={field("batchId")} required>
-          <option value="">Choose a batch</option>
-          {batches.map((batch) => (
-            <option key={batch.id} value={batch.id}>
-              {batchLabel(batch)} · {formatNumber(batch.alive)} alive
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Date
-        <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} required />
-      </label>
-      <label>
-        Dead birds
-        <input type="number" min="1" step="1" value={values.deaths} onChange={field("deaths")} required />
-      </label>
-      <label className="wide">
-        Cause of death
-        <input value={values.cause} onChange={field("cause")} placeholder="e.g. Heat stress" required />
-      </label>
-      <FormButtons isEditing={form.isEditing} isSaving={isSaving} addLabel="Record mortality" saveLabel="Save record" onCancel={form.reset} />
+    <form onSubmit={editor.submit} noValidate>
+      <Notice tone="error">{editor.formError}</Notice>
+      <div className="form-fields">
+        <Field label="Batch" error={errors.batchId} hint={selected && `${formatNumber(selected.alive)} birds alive in this batch.`} full>
+          <select value={values.batchId} onChange={field("batchId")}>
+            <option value="">Choose a batch</option>
+            {missingBatch && <option value={values.batchId}>{values.batchLabel ?? "Current batch"}</option>}
+            {batches.map((batch) => <option key={batch.id} value={batch.id}>{batchLabel(batch)}</option>)}
+          </select>
+        </Field>
+        <Field label="Date" error={errors.recordedOn}>
+          <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
+        </Field>
+        <Field label="Dead birds" error={errors.deaths}>
+          <input type="number" min="1" step="1" inputMode="numeric" placeholder="e.g. 3" value={values.deaths} onChange={field("deaths")} />
+        </Field>
+        <Field label="Cause of death" error={errors.cause} hint="Pick a cause used before, or type a new one." full>
+          <input list="known-causes" maxLength={200} placeholder="e.g. Heat stress" value={values.cause} onChange={field("cause")} />
+        </Field>
+        <datalist id="known-causes">
+          {knownCauses.map((cause) => <option key={cause} value={cause} />)}
+        </datalist>
+      </div>
+      <FormActions onCancel={editor.close} isSaving={editor.isSaving} submitLabel={editor.isEditing ? "Save changes" : "Record deaths"} />
     </form>
   );
 }

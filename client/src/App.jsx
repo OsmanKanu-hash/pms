@@ -2,9 +2,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.jsx";
+import { ToastProvider } from "./components/Toast.jsx";
 import AppRoutes from "./routes.jsx";
+import "./styles/tokens.css";
 import "./styles/base.css";
-import "./styles/layout.css";
+import "./styles/shell.css";
+import "./styles/ui.css";
 import "./styles/components.css";
 
 const queryClient = new QueryClient({
@@ -22,7 +25,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <AppRoutes />
+          <ToastProvider>
+            <AppRoutes />
+          </ToastProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

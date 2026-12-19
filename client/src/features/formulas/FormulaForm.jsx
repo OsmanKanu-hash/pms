@@ -1,32 +1,29 @@
-import FormButtons from "../../components/FormButtons.jsx";
+// Add / edit form for a feed formula, shown in the Formula page dialog.
+// editor comes from useRecordDialog.
+import Field from "../../components/Field.jsx";
+import FormActions from "../../components/FormActions.jsx";
+import Notice from "../../components/Notice.jsx";
 import IngredientEditor from "./IngredientEditor.jsx";
 
-// Sum of the percentages typed so far.
-export function ingredientTotal(ingredients) {
-  const total = ingredients.reduce((sum, item) => sum + (Number(item.percent) || 0), 0);
-  return Math.round(total * 100) / 100;
-}
+// Kept for anything that still imports it from here.
+export { ingredientTotal } from "./mix.js";
 
-export default function FormulaForm({ form, onSubmit, isSaving }) {
-  const { values, field, setField } = form;
-  const total = ingredientTotal(values.ingredients);
+export default function FormulaForm({ editor }) {
+  const { values, field, fieldErrors: errors } = editor;
 
   return (
-    <form className="formula-form" onSubmit={onSubmit}>
-      <label>
-        Stage
-        <input value={values.stage} onChange={field("stage")} placeholder="Starter Stage" required />
-      </label>
-      <label>
-        Age range
-        <input value={values.ageRange} onChange={field("ageRange")} placeholder="Week 0-6" required />
-      </label>
-      <IngredientEditor ingredients={values.ingredients} onChange={(ingredients) => setField("ingredients", ingredients)} />
-      <p className={total === 100 ? "formula-total ok" : "formula-total"}>
-        Total: <strong>{total}%</strong>
-        {total !== 100 && " (must be 100%)"}
-      </p>
-      <FormButtons isEditing={form.isEditing} isSaving={isSaving} addLabel="Add formula" saveLabel="Save formula" onCancel={form.reset} />
+    <form onSubmit={editor.submit} noValidate>
+      <Notice tone="error">{editor.formError}</Notice>
+      <div className="form-fields">
+        <Field label="Stage" error={errors.stage}>
+          <input value={values.stage} onChange={field("stage")} maxLength={80} placeholder="e.g. Starter" />
+        </Field>
+        <Field label="Age range" error={errors.ageRange}>
+          <input value={values.ageRange} onChange={field("ageRange")} maxLength={80} placeholder="e.g. Week 0–6" />
+        </Field>
+        <IngredientEditor ingredients={values.ingredients} onChange={(ingredients) => editor.setValue("ingredients", ingredients)} error={errors.ingredients} />
+      </div>
+      <FormActions onCancel={editor.close} isSaving={editor.isSaving} submitLabel={editor.isEditing ? "Save changes" : "Add formula"} />
     </form>
   );
 }

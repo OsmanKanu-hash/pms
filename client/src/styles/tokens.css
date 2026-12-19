@@ -1,0 +1,185 @@
+/*
+  Design tokens: the one place colour, type, spacing, radius, elevation and
+  motion are defined. Components use the semantic tokens (surface, fg,
+  border, status, action), never the raw palette, so a palette change here
+  updates the whole app.
+*/
+:root {
+  /* ---------- Palette (raw values; reference through semantic tokens below) ---------- */
+
+  /* Brand green */
+  --brand-50: #eff8f2;
+  --brand-100: #d9efe0;
+  --brand-200: #b4dec3;
+  --brand-300: #85c79f;
+  --brand-400: #52a876;
+  --brand-500: #2f8a57;
+  --brand-600: #217046;
+  --brand-700: #1b5a39;
+  --brand-800: #17482f;
+  --brand-900: #133b27;
+  --brand-950: #0a2116;
+
+  /* Neutrals, tinted slightly green so greys sit well next to the brand */
+  --neutral-0: #ffffff;
+  --neutral-25: #fbfcfb;
+  --neutral-50: #f6f7f6;
+  --neutral-100: #eef0ee;
+  --neutral-200: #e2e5e2;
+  --neutral-300: #cdd2ce;
+  --neutral-400: #9ba39d;
+  --neutral-500: #6b746e;
+  --neutral-600: #535c56;
+  --neutral-700: #3e4641;
+  --neutral-800: #282e2a;
+  --neutral-900: #171b18;
+
+  /* Status hues */
+  --red-50: #fdf3f2;
+  --red-100: #fbe4e1;
+  --red-200: #f6c7c1;
+  --red-500: #d9483b;
+  --red-600: #b93a2f;
+  --red-700: #962f26;
+  --amber-50: #fdf8ec;
+  --amber-100: #faefd0;
+  --amber-200: #f3d999;
+  --amber-500: #d99a1e;
+  --amber-600: #b57d10;
+  --amber-700: #8a5d0b;
+  --blue-50: #eff6fc;
+  --blue-100: #dcebf7;
+  --blue-200: #b9d6ee;
+  --blue-500: #3b7fc0;
+  --blue-600: #2c67a1;
+  --blue-700: #22517f;
+
+  /* ---------- Semantic colour ---------- */
+
+  /* Surfaces */
+  --surface-canvas: var(--neutral-50);   /* page background */
+  --surface-card: var(--neutral-0);      /* cards, sidebar, dialogs */
+  --surface-subtle: var(--neutral-25);   /* table headers, inset areas */
+  --surface-hover: var(--neutral-100);   /* hovered rows and nav items */
+  --surface-selected: var(--brand-50);   /* active nav item, selected row */
+  --surface-overlay: rgba(23, 27, 24, .48);
+
+  /* Text and icons */
+  --fg-default: var(--neutral-900);      /* body text, headings */
+  --fg-secondary: var(--neutral-700);    /* secondary text that still needs to be read */
+  --fg-muted: var(--neutral-500);        /* descriptions, helper text, captions */
+  --fg-subtle: var(--neutral-400);       /* placeholders, decorative icons only */
+  --fg-brand: var(--brand-700);
+  --fg-on-brand: var(--neutral-0);
+
+  /* Borders */
+  --border-color-subtle: var(--neutral-100);
+  --border-color: var(--neutral-200);
+  --border-color-strong: var(--neutral-300);
+
+  /* Actions */
+  --action-primary: var(--brand-600);
+  --action-primary-hover: var(--brand-700);
+  --action-primary-active: var(--brand-800);
+
+  /* Status: text (fg), background (bg) and border for badges, notices and alerts */
+  --success-fg: var(--brand-700);
+  --success-bg: var(--brand-50);
+  --success-border: var(--brand-200);
+  --success-solid: var(--brand-500);
+  --warning-fg: var(--amber-700);
+  --warning-bg: var(--amber-50);
+  --warning-border: var(--amber-200);
+  --warning-solid: var(--amber-500);
+  --danger-fg: var(--red-700);
+  --danger-bg: var(--red-50);
+  --danger-border: var(--red-200);
+  --danger-solid: var(--red-600);
+  --info-fg: var(--blue-700);
+  --info-bg: var(--blue-50);
+  --info-border: var(--blue-200);
+  --info-solid: var(--blue-500);
+
+  /* Focus */
+  --focus-ring: 0 0 0 3px rgba(47, 138, 87, .28);
+  --focus-ring-danger: 0 0 0 3px rgba(217, 72, 59, .22);
+
+  /* ---------- Typography ---------- */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+
+  /* Scale: nothing smaller than 12px */
+  --font-size-xs: 12px;    /* captions, badges, table headers */
+  --font-size-sm: 13px;    /* labels, secondary text, nav */
+  --font-size-base: 14px;  /* body and controls */
+  --font-size-md: 16px;    /* card titles */
+  --font-size-lg: 18px;    /* section titles */
+  --font-size-xl: 20px;    /* dialog titles */
+  --font-size-2xl: 24px;   /* page titles */
+  --font-size-3xl: 30px;   /* KPI figures */
+
+  --leading-tight: 1.25;
+  --leading-snug: 1.4;
+  --leading-normal: 1.5;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.02em;  /* headings 20px and up */
+  --tracking-wide: 0.06em;    /* uppercase overlines */
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;     /* controls */
+  --radius-lg: 12px;    /* cards */
+  --radius-xl: 16px;    /* dialogs, sheets */
+  --radius-full: 999px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-xs: 0 1px 2px rgba(23, 27, 24, .05);
+  --shadow-sm: 0 1px 3px rgba(23, 27, 24, .07), 0 1px 2px rgba(23, 27, 24, .04);
+  --shadow-md: 0 4px 12px -2px rgba(23, 27, 24, .08), 0 2px 4px -2px rgba(23, 27, 24, .05);
+  --shadow-lg: 0 16px 40px -8px rgba(23, 27, 24, .18), 0 4px 10px -4px rgba(23, 27, 24, .08);
+
+  /* ---------- Motion ---------- */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+
+  /* ---------- Layers ---------- */
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+
+  /* ---------- Layout ---------- */
+  --sidebar-width: 256px;
+  --content-max-width: 1440px;
+  --page-gutter: var(--space-8);
+  --mobile-topbar-height: 56px;
+  --tabbar-height: 64px;
+  --control-height: 40px;
+  --control-height-sm: 32px;
+}
+
+/* Touch screens get 44px controls, the minimum comfortable tap target. */
+@media (pointer: coarse) {
+  :root { --control-height: 44px; }
+}

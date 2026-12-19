@@ -1,39 +1,33 @@
+// Add / edit form for a bird batch, shown in the Birds page dialog.
+// editor comes from useRecordDialog.
 import { BIRD_TYPES } from "@shared/permissions.js";
-import FormButtons from "../../components/FormButtons.jsx";
+import Field from "../../components/Field.jsx";
+import FormActions from "../../components/FormActions.jsx";
+import Notice from "../../components/Notice.jsx";
 import { today } from "../../lib/format.js";
 
-export default function BatchForm({ form, onSubmit, isSaving, fieldErrors = {}, onChange = () => {}, onCancel }) {
-  const { values, field } = form;
-  const change = (name) => (event) => {
-    onChange();
-    field(name)(event);
-  };
+export default function BatchForm({ editor }) {
+  const { values, field, fieldErrors: errors } = editor;
   return (
-    <form className="form-grid birds-form" onSubmit={onSubmit} noValidate>
-      <label>
-        Bird type
-        <select value={values.birdType} onChange={change("birdType")}>
-          {BIRD_TYPES.map((type) => (
-            <option key={type}>{type}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Number of birds
-        <input id="bird-count" type="number" min="1" step="1" inputMode="numeric" value={values.initialCount} onChange={change("initialCount")} required aria-invalid={Boolean(fieldErrors.initialCount)} aria-describedby={fieldErrors.initialCount ? "bird-count-error" : undefined} />
-        {fieldErrors.initialCount && <span className="form-field-error" id="bird-count-error">{fieldErrors.initialCount}</span>}
-      </label>
-      <label>
-        Date of arrival
-        <input id="bird-arrival" type="date" max={today()} value={values.arrivalDate} onChange={change("arrivalDate")} required aria-invalid={Boolean(fieldErrors.arrivalDate)} aria-describedby={fieldErrors.arrivalDate ? "bird-arrival-error" : undefined} />
-        {fieldErrors.arrivalDate && <span className="form-field-error" id="bird-arrival-error">{fieldErrors.arrivalDate}</span>}
-      </label>
-      <label>
-        Age on arrival (weeks)
-        <input id="bird-age" type="number" min="0" step="1" inputMode="numeric" value={values.ageAtArrivalWeeks} onChange={change("ageAtArrivalWeeks")} required aria-invalid={Boolean(fieldErrors.ageAtArrivalWeeks)} aria-describedby={fieldErrors.ageAtArrivalWeeks ? "bird-age-error" : undefined} />
-        {fieldErrors.ageAtArrivalWeeks && <span className="form-field-error" id="bird-age-error">{fieldErrors.ageAtArrivalWeeks}</span>}
-      </label>
-      <FormButtons isEditing={form.isEditing} isSaving={isSaving} addLabel="Register batch" saveLabel="Save batch" onCancel={onCancel ?? form.reset} />
+    <form onSubmit={editor.submit} noValidate>
+      <Notice tone="error">{editor.formError}</Notice>
+      <div className="form-fields">
+        <Field label="Bird type">
+          <select value={values.birdType} onChange={field("birdType")}>
+            {BIRD_TYPES.map((type) => <option key={type}>{type}</option>)}
+          </select>
+        </Field>
+        <Field label="Number of birds" error={errors.initialCount}>
+          <input type="number" min="1" step="1" inputMode="numeric" placeholder="e.g. 500" value={values.initialCount} onChange={field("initialCount")} />
+        </Field>
+        <Field label="Date of arrival" error={errors.arrivalDate}>
+          <input type="date" max={today()} value={values.arrivalDate} onChange={field("arrivalDate")} />
+        </Field>
+        <Field label="Age on arrival (weeks)" error={errors.ageAtArrivalWeeks} hint="Use 0 for day-old chicks.">
+          <input type="number" min="0" step="1" inputMode="numeric" placeholder="0" value={values.ageAtArrivalWeeks} onChange={field("ageAtArrivalWeeks")} />
+        </Field>
+      </div>
+      <FormActions onCancel={editor.close} isSaving={editor.isSaving} submitLabel={editor.isEditing ? "Save changes" : "Register batch"} />
     </form>
   );
 }

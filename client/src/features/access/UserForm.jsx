@@ -1,43 +1,53 @@
-import { ROLES } from "@shared/permissions.js";
-import FormButtons from "../../components/FormButtons.jsx";
+// Add / edit form for a team member, shown in the Role Access dialog.
+// The email is the sign-in name and cannot be changed afterwards; leave the
+// password blank when editing to keep the current one.
+import { Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
+import { ROLES, getRole } from "@shared/permissions.js";
+import Field from "../../components/Field.jsx";
+import FormActions from "../../components/FormActions.jsx";
+import Notice from "../../components/Notice.jsx";
 
-// Adds a team member, or edits one. The email is the sign-in name and cannot
-// be changed afterwards; leave the password blank when editing to keep it.
-export default function UserForm({ form, onSubmit, isSaving }) {
-  const { values, field, isEditing } = form;
+export default function UserForm({ editor, isSelf }) {
+  const { values, field, fieldErrors: errors, isEditing } = editor;
+  const [showPassword, setShowPassword] = useState(false);
+  const role = getRole(values.role);
+
+  const passwordHint = isEditing
+    ? isSelf ? "Leave blank to keep your password. Changing it signs you out." : "Leave blank to keep their current password."
+    : "At least 8 characters. Give it to them in person.";
+  const roleHint = isSelf && isEditing ? "Changing your own role signs you out." : role?.description;
+
   return (
-    <form className="user-form" onSubmit={onSubmit}>
-      <label>
-        Team member name
-        <input value={values.name} onChange={field("name")} placeholder="e.g. Mariama Conteh" required />
-      </label>
-      <label>
-        Email (used to sign in)
-        <input type="email" value={values.email} onChange={field("email")} placeholder="name@example.com" required disabled={isEditing} />
-      </label>
-      <label>
-        {isEditing ? "New password (optional)" : "Password"}
-        <input
-          type="password"
-          value={values.password}
-          onChange={field("password")}
-          placeholder={isEditing ? "Leave blank to keep the current one" : "At least 8 characters"}
-          minLength={8}
-          required={!isEditing}
-          autoComplete="new-password"
-        />
-      </label>
-      <label>
-        Role
-        <select value={values.role} onChange={field("role")}>
-          {ROLES.map((role) => (
-            <option key={role.id} value={role.id}>
-              {role.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <FormButtons isEditing={isEditing} isSaving={isSaving} addLabel="Add team member" saveLabel="Save team member" onCancel={form.reset} />
+    <form onSubmit={editor.submit} noValidate>
+      <Notice tone="error">{editor.formError}</Notice>
+      <div className="form-fields">
+        <Field label="Name" error={errors.name} full>
+          <input value={values.name} onChange={field("name")} maxLength={120} autoComplete="off" placeholder="e.g. Mariama Conteh" />
+        </Field>
+        <Field label="Email" error={errors.email} hint={isEditing ? "Used to sign in. It cannot be changed." : "Used to sign in."} full>
+          <input type="email" inputMode="email" value={values.email} onChange={field("email")} maxLength={200} autoComplete="off" disabled={isEditing} placeholder="name@example.com" />
+        </Field>
+        <Field
+          label={isEditing ? "New password" : "Password"}
+          error={errors.password}
+          hint={passwordHint}
+          full
+          action={
+            <button className="icon-button" type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword((shown) => !shown)}>
+              {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          }
+        >
+          <input type={showPassword ? "text" : "password"} value={values.password} onChange={field("password")} maxLength={200} autoComplete="new-password" />
+        </Field>
+        <Field label="Role" error={errors.role} hint={roleHint} full>
+          <select value={values.role} onChange={field("role")}>
+            {ROLES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </Field>
+      </div>
+      <FormActions onCancel={editor.close} isSaving={editor.isSaving} submitLabel={isEditing ? "Save changes" : "Add team member"} />
     </form>
   );
 }

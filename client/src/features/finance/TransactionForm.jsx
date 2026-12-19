@@ -1,25 +1,33 @@
-import FormButtons from "../../components/FormButtons.jsx";
+// Add / edit form for an income or expenditure record, shown in a dialog.
+// editor comes from useRecordDialog. knownTypes are types already used,
+// offered as suggestions so the same type is written the same way each time.
+import Field from "../../components/Field.jsx";
+import FormActions from "../../components/FormActions.jsx";
+import Notice from "../../components/Notice.jsx";
 import { today } from "../../lib/format.js";
 
-// noun: "income" or "expenditure", used in the labels.
-export default function TransactionForm({ form, noun, placeholder, onSubmit, isSaving }) {
-  const { values, field } = form;
-  const title = noun[0].toUpperCase() + noun.slice(1);
+export default function TransactionForm({ editor, labels, knownTypes }) {
+  const { values, field, fieldErrors: errors } = editor;
+  const listId = `known-${labels.kind}-types`;
+
   return (
-    <form className="finance-form" onSubmit={onSubmit}>
-      <label>
-        Date
-        <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} required />
-      </label>
-      <label>
-        {title} type
-        <input value={values.category} onChange={field("category")} placeholder={placeholder} required />
-      </label>
-      <label>
-        Amount in Leones
-        <input type="number" min="0.01" step="0.01" value={values.amount} onChange={field("amount")} required />
-      </label>
-      <FormButtons isEditing={form.isEditing} isSaving={isSaving} addLabel={`Add ${noun}`} saveLabel={`Save ${noun}`} onCancel={form.reset} />
+    <form onSubmit={editor.submit} noValidate>
+      <Notice tone="error">{editor.formError}</Notice>
+      <div className="form-fields">
+        <Field label={labels.typeLabel} error={errors.category} hint="Pick a type used before, or type a new one." full>
+          <input list={listId} maxLength={120} placeholder={labels.placeholder} value={values.category} onChange={field("category")} />
+        </Field>
+        <datalist id={listId}>
+          {knownTypes.map((type) => <option key={type} value={type} />)}
+        </datalist>
+        <Field label="Date" error={errors.recordedOn}>
+          <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
+        </Field>
+        <Field label="Amount" error={errors.amount} prefix="Le">
+          <input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={values.amount} onChange={field("amount")} />
+        </Field>
+      </div>
+      <FormActions onCancel={editor.close} isSaving={editor.isSaving} submitLabel={editor.isEditing ? "Save changes" : labels.recordAction} />
     </form>
   );
 }

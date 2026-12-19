@@ -1,17 +1,19 @@
+// One role in the Roles summary: what it is for, how many pages it opens and
+// which it can update.
 import { pageForArea } from "../../lib/navigation.js";
 
-// Describes one role: how many pages it can open and which it can update.
-export default function RoleCard({ role }) {
+export default function RoleCard({ role, count }) {
   const updates = role.write.map((area) => pageForArea(area)?.label).filter(Boolean);
   return (
-    <article className="role-card">
-      <div className="card-heading">
-        <h3>{role.label}</h3>
-        <span>{role.read.length} pages</span>
+    <li className="role-item">
+      <div className="role-item-head">
+        <strong>{role.label}</strong>
+        <span>{count} {count === 1 ? "person" : "people"}</span>
       </div>
       <p>{role.description}</p>
-      <strong>Can update</strong>
-      <small>{updates.length ? updates.join(", ") : "View-only access"}</small>
-    </article>
+      <p className="role-item-access">
+        Opens {role.read.length} pages · {updates.length ? `Updates ${updates.join(", ")}` : "View only"}
+      </p>
+    </li>
   );
 }
