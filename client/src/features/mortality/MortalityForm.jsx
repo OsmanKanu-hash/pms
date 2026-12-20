@@ -4,6 +4,7 @@
 import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
+import Select from "../../components/Select.jsx";
 import { batchLabel, formatNumber, today } from "../../lib/format.js";
 
 export default function MortalityForm({ editor, batches, knownCauses }) {
@@ -17,11 +18,16 @@ export default function MortalityForm({ editor, batches, knownCauses }) {
       <Notice tone="error">{editor.formError}</Notice>
       <div className="form-fields">
         <Field label="Batch" error={errors.batchId} hint={selected && `${formatNumber(selected.alive)} birds alive in this batch.`} full>
-          <select value={values.batchId} onChange={field("batchId")}>
-            <option value="">Choose a batch</option>
-            {missingBatch && <option value={values.batchId}>{values.batchLabel ?? "Current batch"}</option>}
-            {batches.map((batch) => <option key={batch.id} value={batch.id}>{batchLabel(batch)}</option>)}
-          </select>
+          <Select
+            label="Batch"
+            value={values.batchId}
+            onChange={field("batchId")}
+            options={[
+              { value: "", label: "Choose a batch" },
+              ...(missingBatch ? [{ value: values.batchId, label: values.batchLabel ?? "Current batch" }] : []),
+              ...batches.map((batch) => ({ value: batch.id, label: batchLabel(batch) })),
+            ]}
+          />
         </Field>
         <Field label="Date" error={errors.recordedOn}>
           <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} />

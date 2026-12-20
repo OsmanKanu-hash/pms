@@ -3,6 +3,7 @@
 import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
+import Select from "../../components/Select.jsx";
 import { batchLabel, formatNumber, today } from "../../lib/format.js";
 
 export default function EggForm({ editor, layerBatches }) {
@@ -16,13 +17,16 @@ export default function EggForm({ editor, layerBatches }) {
       <Notice tone="error">{editor.formError}</Notice>
       <div className="form-fields">
         <Field label="Layer batch" error={errors.batchId} hint={selected && `${formatNumber(selected.alive)} layers alive in this batch.`} full>
-          <select value={values.batchId} onChange={field("batchId")}>
-            <option value="">Choose a batch</option>
-            {missingBatch && <option value={values.batchId}>{values.batchLabel ?? "Current batch"}</option>}
-            {layerBatches.map((batch) => (
-              <option key={batch.id} value={batch.id}>{batchLabel(batch)}</option>
-            ))}
-          </select>
+          <Select
+            label="Layer batch"
+            value={values.batchId}
+            onChange={field("batchId")}
+            options={[
+              { value: "", label: "Choose a batch" },
+              ...(missingBatch ? [{ value: values.batchId, label: values.batchLabel ?? "Current batch" }] : []),
+              ...layerBatches.map((batch) => ({ value: batch.id, label: batchLabel(batch) })),
+            ]}
+          />
         </Field>
         <Field label="Date collected" error={errors.recordedOn}>
           <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} />

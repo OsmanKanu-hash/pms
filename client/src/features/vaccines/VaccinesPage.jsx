@@ -9,6 +9,7 @@ import Badge from "../../components/Badge.jsx";
 import Card from "../../components/Card.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import Notice from "../../components/Notice.jsx";
+import Select from "../../components/Select.jsx";
 import StatCard from "../../components/StatCard.jsx";
 import { useToast } from "../../components/Toast.jsx";
 import { batchLabel, formatNumber, percentOf, today } from "../../lib/format.js";
@@ -141,14 +142,16 @@ export default function VaccinesPage() {
       <div className="split-layout">
         <section className="card card-flush" ref={checklistRef} aria-label="Vaccination checklist">
           <div className="data-toolbar">
-            <label className="toolbar-select">
-              <span className="visually-hidden">Batch</span>
-              <select value={batch?.id ?? ""} onChange={(event) => setChosenBatchId(event.target.value)} disabled={!batch}>
-                {batches.map((item) => (
-                  <option key={item.id} value={item.id}>{batchLabel(item)} · {item.ageWeeks} weeks old</option>
-                ))}
-              </select>
-            </label>
+            <div className="toolbar-select">
+              <Select
+                label="Batch"
+                value={batch?.id ?? ""}
+                onChange={(event) => setChosenBatchId(event.target.value)}
+                disabled={!batch}
+                placeholder="No batches yet"
+                options={batches.map((item) => ({ value: item.id, label: `${batchLabel(item)} · ${item.ageWeeks} weeks old` }))}
+              />
+            </div>
             {!checklistLoading && current.total > 0 && (
               <div className="data-toolbar-end checklist-progress">
                 <span className="toolbar-summary"><strong>{current.given} of {current.total}</strong> given</span>

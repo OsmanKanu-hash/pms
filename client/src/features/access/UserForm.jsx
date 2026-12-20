@@ -7,6 +7,7 @@ import { ROLES, getRole } from "@shared/permissions.js";
 import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
+import Select from "../../components/Select.jsx";
 
 export default function UserForm({ editor, isSelf }) {
   const { values, field, fieldErrors: errors, isEditing } = editor;
@@ -42,9 +43,7 @@ export default function UserForm({ editor, isSelf }) {
           <input type={showPassword ? "text" : "password"} value={values.password} onChange={field("password")} maxLength={200} autoComplete="new-password" />
         </Field>
         <Field label="Role" error={errors.role} hint={roleHint} full>
-          <select value={values.role} onChange={field("role")}>
-            {ROLES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
+          <Select label="Role" value={values.role} onChange={field("role")} options={ROLES.map((item) => ({ value: item.id, label: item.label }))} />
         </Field>
       </div>
       <FormActions onCancel={editor.close} isSaving={editor.isSaving} submitLabel={isEditing ? "Save changes" : "Add team member"} />

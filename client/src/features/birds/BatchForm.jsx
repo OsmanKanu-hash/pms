@@ -4,6 +4,7 @@ import { BIRD_TYPES } from "@shared/permissions.js";
 import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
+import Select from "../../components/Select.jsx";
 import { today } from "../../lib/format.js";
 
 export default function BatchForm({ editor }) {
@@ -13,9 +14,7 @@ export default function BatchForm({ editor }) {
       <Notice tone="error">{editor.formError}</Notice>
       <div className="form-fields">
         <Field label="Bird type">
-          <select value={values.birdType} onChange={field("birdType")}>
-            {BIRD_TYPES.map((type) => <option key={type}>{type}</option>)}
-          </select>
+          <Select label="Bird type" value={values.birdType} onChange={field("birdType")} options={BIRD_TYPES.map((type) => ({ value: type, label: type }))} />
         </Field>
         <Field label="Number of birds" error={errors.initialCount}>
           <input type="number" min="1" step="1" inputMode="numeric" placeholder="e.g. 500" value={values.initialCount} onChange={field("initialCount")} />

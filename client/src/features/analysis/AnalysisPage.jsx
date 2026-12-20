@@ -27,6 +27,7 @@ import RankBarChart from "../../components/charts/RankBarChart.jsx";
 import { compactNumber } from "../../components/charts/scale.js";
 import Notice from "../../components/Notice.jsx";
 import SearchInput from "../../components/SearchInput.jsx";
+import Select from "../../components/Select.jsx";
 import { batchLabel, formatKg, formatLeones, formatNumber, shortDate, today } from "../../lib/format.js";
 import { colorForBirdType } from "../birds/birdTypes.js";
 import {
@@ -148,12 +149,13 @@ function MetricCard({ label, icon: Icon, value, unit, suffix, fullValue, change,
 // A small select in a card's header, like "This month ▾" in a report.
 function CardSelect({ label, value, options, onChange }) {
   return (
-    <label className="card-select">
-      <span className="visually-hidden">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-      </select>
-    </label>
+    <Select
+      className="card-select"
+      label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      options={options.map((option) => ({ value: option.id, label: option.label }))}
+    />
   );
 }
 
@@ -322,19 +324,17 @@ export default function AnalysisPage() {
       <section className="analysis-filters" aria-label="Filters">
         <SearchInput label="Search batches, causes, vaccines and categories" placeholder="Search batches, causes, vaccines, categories…" value={filters.q} onChange={(value) => setFilter({ q: value })} />
         <div className="analysis-filter-group">
-          <label className="filter-pill">
-            <CalendarDays size={16} aria-hidden="true" />
-            <span className="visually-hidden">Period</span>
-            <select
-              value={filters.period}
-              onChange={(event) => {
-                const value = event.target.value;
-                setFilter({ period: value === "30d" ? "" : value, from: value === "custom" ? range.from : "", to: value === "custom" ? range.to : "" });
-              }}
-            >
-              {PERIODS.map((period) => <option key={period.id} value={period.id}>{period.label}</option>)}
-            </select>
-          </label>
+          <Select
+            className="filter-pill"
+            icon={CalendarDays}
+            label="Period"
+            value={filters.period}
+            onChange={(event) => {
+              const value = event.target.value;
+              setFilter({ period: value === "30d" ? "" : value, from: value === "custom" ? range.from : "", to: value === "custom" ? range.to : "" });
+            }}
+            options={PERIODS.map((period) => ({ value: period.id, label: period.label }))}
+          />
           {filters.period === "custom" && (
             <span className="filter-dates">
               <label><span className="visually-hidden">From</span><input type="date" value={range.from} max={range.to} onChange={(event) => setFilter({ from: event.target.value })} /></label>
@@ -342,22 +342,25 @@ export default function AnalysisPage() {
               <label><span className="visually-hidden">To</span><input type="date" value={range.to} min={range.from} onChange={(event) => setFilter({ to: event.target.value })} /></label>
             </span>
           )}
-          <label className="filter-pill">
-            <Feather size={16} aria-hidden="true" />
-            <span className="visually-hidden">Bird type</span>
-            <select value={filters.birdType} onChange={(event) => setFilter({ type: event.target.value === "all" ? "" : event.target.value, batch: "" })}>
-              <option value="all">All bird types</option>
-              {BIRD_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
-            </select>
-          </label>
-          <label className="filter-pill">
-            <Layers size={16} aria-hidden="true" />
-            <span className="visually-hidden">Batch</span>
-            <select value={filters.batchId} onChange={(event) => setFilter({ batch: event.target.value === "all" ? "" : event.target.value })}>
-              <option value="all">All batches</option>
-              {batchOptions.map((batch) => <option key={batch.id} value={batch.id}>{batchLabel(batch)}{batch.status === "active" ? "" : " (archived)"}</option>)}
-            </select>
-          </label>
+          <Select
+            className="filter-pill"
+            icon={Feather}
+            label="Bird type"
+            value={filters.birdType}
+            onChange={(event) => setFilter({ type: event.target.value === "all" ? "" : event.target.value, batch: "" })}
+            options={[{ value: "all", label: "All bird types" }, ...BIRD_TYPES.map((type) => ({ value: type, label: type }))]}
+          />
+          <Select
+            className="filter-pill"
+            icon={Layers}
+            label="Batch"
+            value={filters.batchId}
+            onChange={(event) => setFilter({ batch: event.target.value === "all" ? "" : event.target.value })}
+            options={[
+              { value: "all", label: "All batches" },
+              ...batchOptions.map((batch) => ({ value: batch.id, label: `${batchLabel(batch)}${batch.status === "active" ? "" : " (archived)"}` })),
+            ]}
+          />
           {filtered && (
             <button className="filter-reset" type="button" onClick={resetFilters}>
               <RotateCcw size={14} aria-hidden="true" /> Reset

@@ -111,6 +111,27 @@ input:hover:not(:disabled):not(:focus), select:hover:not(:disabled):not(:focus),
 input::placeholder, textarea::placeholder { color: var(--fg-subtle); }
 input:focus, select:focus, textarea:focus, input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--brand-500); box-shadow: var(--focus-ring); outline: none; }
 input:disabled, select:disabled, textarea:disabled { background: var(--neutral-50); color: var(--fg-muted); box-shadow: none; cursor: not-allowed; }
+/* Dropdowns, everywhere: rounded pills with a soft green fade, a green chevron,
+   and a gentle green highlight on hover. The open list is drawn by the browser. */
+select {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 40px;
+  border-color: var(--border-color); border-radius: 999px;
+  background-color: var(--surface-card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%231b5a39%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E"), linear-gradient(180deg, #ffffff 0%, var(--neutral-50) 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right 14px center, 0 0;
+  background-size: 16px 16px, 100% 100%;
+  box-shadow: 0 1px 2px rgba(19, 59, 39, .06), inset 0 1px 0 rgba(255, 255, 255, .8);
+  color: var(--fg-default);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select:hover:not(:disabled):not(:focus) { border-color: var(--brand-300); background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%231b5a39%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E"), linear-gradient(180deg, #ffffff 0%, var(--brand-50) 100%); }
+select:focus, select:focus-visible { border-color: var(--brand-500); box-shadow: var(--focus-ring); }
+select:disabled { background-color: var(--neutral-50); background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ba39d%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E"); background-size: 16px 16px; cursor: not-allowed; }
+select option { background: var(--surface-card); color: var(--fg-default); font-weight: var(--weight-regular); }
 input[type="checkbox"], input[type="radio"] { width: 16px; min-height: 16px; height: 16px; padding: 0; box-shadow: none; accent-color: var(--action-primary); }
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 .form-field-error { color: var(--danger-fg); font-size: var(--font-size-xs); font-weight: var(--weight-regular); line-height: var(--leading-normal); }

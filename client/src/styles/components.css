@@ -463,8 +463,8 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .analysis .card-title { display: flex; align-items: center; gap: 0 var(--space-2); }
 .card-title-icon { display: grid; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; border-radius: var(--radius-md); background: linear-gradient(140deg, var(--brand-50), var(--brand-100)); box-shadow: inset 0 0 0 1px rgba(47, 138, 87, .12); color: var(--brand-700); }
 .card-title-note { color: var(--fg-muted); font-size: var(--font-size-sm); font-weight: var(--weight-regular, 400); }
-.card-select select { width: auto; min-height: 32px; padding: 4px 30px 4px 12px; border-color: var(--border-color); border-radius: 999px; background-color: var(--neutral-50, #f7f8f7); box-shadow: none; color: var(--fg-secondary); font-size: var(--font-size-sm); font-weight: var(--weight-medium); }
-.card-select select:hover:not(:focus) { border-color: var(--brand-300); background-color: var(--brand-50); }
+.select-button.card-select { width: auto; max-width: 200px; min-height: 32px; padding: 4px 12px 4px 14px; color: var(--fg-secondary); font-size: var(--font-size-sm); }
+.select-button.card-select .select-button-chevron { width: 14px; height: 14px; }
 .view-all-link { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--space-1); margin-top: auto; padding-top: var(--space-3); color: var(--brand-700); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .view-all-link:hover { color: var(--brand-900); text-decoration: underline; }
 .chart-skeleton { display: block; height: 240px; }
@@ -474,9 +474,7 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .analysis-filters .search-input { flex: 1 1 200px; max-width: 400px; }
 .analysis-filters .search-input input { border-radius: 999px; }
 .analysis-filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
-.filter-pill { position: relative; display: flex; align-items: center; }
-.filter-pill > svg { position: absolute; left: 12px; color: var(--brand-700); pointer-events: none; }
-.filter-pill select { width: auto; max-width: 200px; padding-left: 36px; border-radius: 999px; font-size: var(--font-size-sm); }
+.select-button.filter-pill { width: auto; max-width: 210px; padding-left: 12px; font-size: var(--font-size-sm); }
 .filter-dates { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-muted); }
 .filter-dates input { width: auto; border-radius: 999px; font-size: var(--font-size-sm); }
 .filter-reset { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-height); padding: 0 var(--space-3); border: 0; border-radius: 999px; background: transparent; color: var(--fg-muted); font-size: var(--font-size-sm); font-weight: var(--weight-medium); cursor: pointer; }

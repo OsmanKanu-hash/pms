@@ -5,19 +5,21 @@
 //   <ListToolbar list={list} searchLabel="Search batches"
 //     filterLabel="Bird type" allLabel="All bird types" filterOptions={[{ value: "Layers", label: "Layers" }]} />
 import SearchInput from "./SearchInput.jsx";
+import Select from "./Select.jsx";
 
 export default function ListToolbar({ list, searchLabel, filterLabel, allLabel, filterOptions, children }) {
   return (
     <div className="data-toolbar">
       <SearchInput label={searchLabel} value={list.search} onChange={list.setSearch} />
       {filterOptions && (
-        <label className="toolbar-select">
-          <span className="visually-hidden">{filterLabel}</span>
-          <select value={list.filter} onChange={(event) => list.setFilter(event.target.value)}>
-            <option value="">{allLabel}</option>
-            {filterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
+        <div className="toolbar-select">
+          <Select
+            label={filterLabel}
+            value={list.filter}
+            onChange={(event) => list.setFilter(event.target.value)}
+            options={[{ value: "", label: allLabel }, ...filterOptions]}
+          />
+        </div>
       )}
       {list.isFiltering && <button className="ghost-button" type="button" onClick={list.clear}>Clear filters</button>}
       {children && <div className="data-toolbar-end">{children}</div>}
