@@ -11,6 +11,7 @@
 //   color        the line colour
 //   periodLabel  heading of the first column in the screen-reader table ("Date", "Month")
 //   maxLabels    most labels under the axis on wide screens (phones show three)
+//   points       true puts a dot on every recorded point (good for a few points, e.g. months)
 // Pointing at the chart (or focusing it and pressing the arrow keys) moves a
 // crosshair to the nearest point and shows its value.
 import { useId, useState } from "react";
@@ -20,7 +21,7 @@ const VIEW_WIDTH = 1000;
 const VIEW_HEIGHT = 300;
 const EDGE = 1.5; // percent of the width kept clear at each end, so end points are not cut off
 
-export default function AreaChart({ data, formatValue = (value) => value.toLocaleString(), caption, valueLabel = "Value", periodLabel = "Date", maxLabels = 7, color = "var(--brand-500)", integer = false }) {
+export default function AreaChart({ data, formatValue = (value) => value.toLocaleString(), caption, valueLabel = "Value", periodLabel = "Date", maxLabels = 7, points = false, color = "var(--brand-500)", integer = false }) {
   const [active, setActive] = useState(null);
   const fillId = `area-fill-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const values = data.map((item) => item.value);
@@ -61,6 +62,10 @@ export default function AreaChart({ data, formatValue = (value) => value.toLocal
   };
 
   const shown = labelIndexes(data.length, maxLabels);
+  const dotIndexes = (points
+    ? data.map((_, index) => index).filter((index) => data[index].value !== null)
+    : segments.filter((indexes) => indexes.length === 1).map(([index]) => index)
+  ).filter((index) => !data[index].partial);
   const major = labelIndexes(data.length, 3); // the ones kept on narrow screens
   const point = active === null ? null : data[active];
 
@@ -106,13 +111,15 @@ export default function AreaChart({ data, formatValue = (value) => value.toLocal
             );
           })}
         </svg>
-        {/* A lone point between gaps has no line to show it, so it gets a dot. */}
+        {/* Dots: on every point when points is set, otherwise only on a lone point
+            between gaps (it has no line to show it). An unfinished last point gets
+            a hollow dot instead. */}
+        {dotIndexes.map((index) => (
+          <span key={index} className={`area-chart-dot ${points ? "is-point" : ""}`.trim()} style={{ left: `${xPercent(index)}%`, top: `${yPercent(data[index].value)}%`, background: color }} aria-hidden="true" />
+        ))}
         {data.at(-1)?.partial && data.at(-1).value !== null && (
           <span className="area-chart-dot is-partial" style={{ left: `${xPercent(data.length - 1)}%`, top: `${yPercent(data.at(-1).value)}%`, borderColor: color }} aria-hidden="true" />
         )}
-        {segments.filter((indexes) => indexes.length === 1).map(([index]) => (
-          <span key={index} className="area-chart-dot" style={{ left: `${xPercent(index)}%`, top: `${yPercent(data[index].value)}%`, background: color }} aria-hidden="true" />
-        ))}
         {point && (
           <>
             <span className="area-chart-crosshair" style={{ left: `${xPercent(active)}%` }} aria-hidden="true" />

@@ -346,7 +346,7 @@ export default function DashboardPage() {
         {data.eggsQuery.isLoading ? (
           <div className="loading-skeleton chart-skeleton" aria-hidden="true" />
         ) : eggPeriod.days ? (
-          <AreaChart data={eggPoints} formatValue={(value) => `${formatNumber(value)} eggs`} caption="Eggs collected each month, last 12 months" valueLabel="Eggs" periodLabel="Month" maxLabels={MONTHS_SHOWN} integer />
+          <AreaChart data={eggPoints} formatValue={(value) => `${formatNumber(value)} eggs`} caption="Eggs collected each month, last 12 months" valueLabel="Eggs" periodLabel="Month" maxLabels={MONTHS_SHOWN} points integer />
         ) : (
           <p className="card-empty-text">No eggs recorded in the last 12 months.</p>
         )}
