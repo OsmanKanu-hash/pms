@@ -71,6 +71,28 @@
 .app-sidebar .sidebar-signout-button { color: var(--brand-100); }
 .app-sidebar .sidebar-signout-button:hover:not(:disabled) { background: rgba(255, 255, 255, .1); color: #fff; }
 
+/* The sidebar stays in place, and its links should never need to scroll. On
+   shorter windows (most laptops) the spacing tightens in steps so every link
+   fits. The nav still scrolls as a last resort below about 530px tall, so no
+   link is ever out of reach. Scoped to .app-sidebar, not the mobile sheet. */
+@media (max-height: 880px) {
+  .app-sidebar .sidebar-nav { gap: var(--space-3); padding-block: var(--space-3); }
+  .app-sidebar .nav-link { min-height: 32px; }
+  .app-sidebar .nav-group-label { margin-bottom: 2px; font-size: 11px; line-height: 16px; }
+}
+@media (max-height: 720px) {
+  .app-sidebar .sidebar-brand { height: 56px; }
+  .app-sidebar .sidebar-nav { gap: var(--space-2); padding-block: var(--space-2); }
+  .app-sidebar .nav-link { min-height: 28px; }
+  .app-sidebar .sidebar-footer { padding-block: var(--space-2); }
+}
+/* Very short windows: group headings become thin dividers (still read out). */
+@media (max-height: 620px) {
+  .app-sidebar .nav-link { min-height: 26px; }
+  .app-sidebar .nav-group-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .app-sidebar .nav-group + .nav-group { padding-top: var(--space-2); border-top: 1px solid rgba(255, 255, 255, .1); }
+}
+
 /* ---------- User summary (sidebar footer and mobile sheet) ---------- */
 .user-summary { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 auto; min-width: 0; }
 .avatar { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--brand-100); color: var(--brand-800); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); }
