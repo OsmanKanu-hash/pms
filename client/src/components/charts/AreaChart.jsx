@@ -1,12 +1,16 @@
 // One series over time as a line with a soft fill, e.g. eggs collected each day.
-//   data         [{ label, axisLabel, value | null, note? }]  null = nothing recorded,
+//   data         [{ label, axisLabel, value | null, note?, partial? }]  null = nothing recorded,
 //                so the line breaks there instead of dropping to zero.
 //                label names the point in the tooltip and table ("Dec 18, 2026");
 //                axisLabel is the short text under the axis ("Dec 18"); note is
-//                an optional second line for the tooltip ("81% laying rate").
+//                an optional second line for the tooltip ("81% laying rate"). partial
+//                marks the last point as unfinished (the current month so far): the
+//                line into it is dashed and not filled, so a short month is not read as a fall.
 //   formatValue  turns a value into text for the axis, tooltip and table
 //   caption      names the chart; screen readers also get every value as a table
 //   color        the line colour
+//   periodLabel  heading of the first column in the screen-reader table ("Date", "Month")
+//   maxLabels    most labels under the axis on wide screens (phones show three)
 // Pointing at the chart (or focusing it and pressing the arrow keys) moves a
 // crosshair to the nearest point and shows its value.
 import { useId, useState } from "react";
@@ -16,7 +20,7 @@ const VIEW_WIDTH = 1000;
 const VIEW_HEIGHT = 300;
 const EDGE = 1.5; // percent of the width kept clear at each end, so end points are not cut off
 
-export default function AreaChart({ data, formatValue = (value) => value.toLocaleString(), caption, valueLabel = "Value", color = "var(--brand-500)", integer = false }) {
+export default function AreaChart({ data, formatValue = (value) => value.toLocaleString(), caption, valueLabel = "Value", periodLabel = "Date", maxLabels = 7, color = "var(--brand-500)", integer = false }) {
   const [active, setActive] = useState(null);
   const fillId = `area-fill-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const values = data.map((item) => item.value);
@@ -56,7 +60,7 @@ export default function AreaChart({ data, formatValue = (value) => value.toLocal
     });
   };
 
-  const shown = labelIndexes(data.length);
+  const shown = labelIndexes(data.length, maxLabels);
   const major = labelIndexes(data.length, 3); // the ones kept on narrow screens
   const point = active === null ? null : data[active];
 
@@ -85,19 +89,27 @@ export default function AreaChart({ data, formatValue = (value) => value.toLocal
               <stop offset="100%" stopColor={color} stopOpacity="0.02" />
             </linearGradient>
           </defs>
-          {segments.map((indexes) => {
+          {segments.map((all) => {
+            // An unfinished last point is drawn separately, dashed and unfilled.
+            const endsPartial = data[all.at(-1)].partial && all.length > 1;
+            const indexes = endsPartial ? all.slice(0, -1) : all;
             const line = indexes.map((index, position) => `${position ? "L" : "M"}${toView(index, data[index].value)}`).join(" ");
             const baseline = VIEW_HEIGHT;
             const area = `${line} L${(xPercent(indexes.at(-1)) / 100) * VIEW_WIDTH},${baseline} L${(xPercent(indexes[0]) / 100) * VIEW_WIDTH},${baseline} Z`;
+            const tail = endsPartial && `M${toView(indexes.at(-1), data[indexes.at(-1)].value)} L${toView(all.at(-1), data[all.at(-1)].value)}`;
             return (
-              <g key={indexes[0]}>
-                <path d={area} fill={`url(#${fillId})`} />
-                <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <g key={all[0]}>
+                {indexes.length > 1 && <path d={area} fill={`url(#${fillId})`} />}
+                {indexes.length > 1 && <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+                {tail && <path d={tail} fill="none" stroke={color} strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
               </g>
             );
           })}
         </svg>
         {/* A lone point between gaps has no line to show it, so it gets a dot. */}
+        {data.at(-1)?.partial && data.at(-1).value !== null && (
+          <span className="area-chart-dot is-partial" style={{ left: `${xPercent(data.length - 1)}%`, top: `${yPercent(data.at(-1).value)}%`, borderColor: color }} aria-hidden="true" />
+        )}
         {segments.filter((indexes) => indexes.length === 1).map(([index]) => (
           <span key={index} className="area-chart-dot" style={{ left: `${xPercent(index)}%`, top: `${yPercent(data[index].value)}%`, background: color }} aria-hidden="true" />
         ))}
@@ -137,7 +149,7 @@ export default function AreaChart({ data, formatValue = (value) => value.toLocal
       <div className="visually-hidden">
         <table>
           {caption && <caption>{caption}</caption>}
-          <thead><tr><th scope="col">Date</th><th scope="col">{valueLabel}</th></tr></thead>
+          <thead><tr><th scope="col">{periodLabel}</th><th scope="col">{valueLabel}</th></tr></thead>
           <tbody>
             {data.map((item) => (
               <tr key={item.label}>

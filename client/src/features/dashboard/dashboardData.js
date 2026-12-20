@@ -43,37 +43,40 @@ function eggsByDay(records) {
   return days;
 }
 
-// Eggs for the egg production chart: one point per day, or per month for
-// "This year". A day or month with no records is null, so the line breaks
-// rather than claiming nothing was laid.
-export function eggSeries(period, today, records) {
-  const range = periodRange(period, today);
-  const byDay = eggsByDay(records.filter((record) => inRange(record, range)));
-
-  if (period === "year") {
-    const year = Number(today.slice(0, 4));
-    return Array.from({ length: 12 }, (_, monthIndex) => {
-      const days = [...byDay.entries()].filter(([day]) => Number(day.slice(5, 7)) === monthIndex + 1).map(([, day]) => day);
-      const eggs = sum(days, (day) => day.eggs);
-      const layers = sum(days, (day) => day.layers);
-      return {
-        label: monthName(year, monthIndex, "long"),
-        axisLabel: monthName(year, monthIndex, "short"),
-        value: days.length ? eggs : null,
-        note: days.length ? `${percent(eggs, layers)}% average laying rate` : undefined,
-      };
-    });
+// Eggs for each of the last `count` months, ending with the current month
+// (which is only "so far"). A month with no records is null, so the line
+// breaks there rather than claiming nothing was laid.
+export function monthlyEggSeries(today, records, count = 12) {
+  const byMonth = new Map();
+  for (const record of records) {
+    const key = record.recordedOn.slice(0, 7);
+    const month = byMonth.get(key) ?? { eggs: 0, layers: 0 };
+    month.eggs += Number(record.eggs) || 0;
+    month.layers += Number(record.layersAliveOnDate) || 0;
+    byMonth.set(key, month);
   }
-
-  return daysFrom(range.from, today).map((day) => {
-    const entry = byDay.get(day);
+  const year = Number(today.slice(0, 4));
+  const monthIndex = Number(today.slice(5, 7)) - 1;
+  return Array.from({ length: count }, (_, offset) => {
+    const date = new Date(year, monthIndex - (count - 1 - offset), 1);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const month = byMonth.get(key);
+    const isCurrent = offset === count - 1;
     return {
-      label: longDate(day),
-      axisLabel: shortDate(day),
-      value: entry ? entry.eggs : null,
-      note: entry ? `${percent(entry.eggs, entry.layers)}% laying rate` : undefined,
+      label: `${monthName(date.getFullYear(), date.getMonth(), "long")}${isCurrent ? " (so far)" : ""}`,
+      axisLabel: monthName(date.getFullYear(), date.getMonth(), "short"),
+      value: month ? month.eggs : null,
+      note: month ? `${percent(month.eggs, month.layers)}% average laying rate` : undefined,
+      partial: isCurrent,
     };
   });
+}
+
+// The first day of the month `count - 1` months before today's month, so the
+// range covers the same months as monthlyEggSeries.
+export function monthsBackStart(today, count = 12) {
+  const date = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - (count - 1), 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
 }
 
 // Total eggs and the laying rate over a range: { eggs, layers, rate, days }.

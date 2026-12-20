@@ -3,8 +3,8 @@
 //      feed needed today and this month's profit or loss.
 //   2. Egg production and what needs attention.
 //   3. Money, deaths by cause and vaccination status.
-// View only: no links or switches on the page; the charts cover the last 30
-// days. On laptop and desktop screens the page is sized to the window, so it
+// View only: no links or switches on the page. Egg production is shown by
+// month over the last 12 months; the other charts cover the last 30 days. On laptop and desktop screens the page is sized to the window, so it
 // does not scroll; on tablets and phones the cards stack and scroll as usual.
 // Every card checks the role first: what a role may not read is left out, and
 // the rows close up so no gaps are left.
@@ -26,13 +26,14 @@ import PageActions from "../../layout/PageActions.jsx";
 import { batchLabel, formatKg, formatLeones, formatNumber, shiftDate, shortDate } from "../../lib/format.js";
 import { useFeedPlan } from "../feeding/useFeedPlan.js";
 import { STATUS, dueText } from "../vaccines/schedule.js";
-import { TREND_PERIODS, eggSeries, eggTotals, inRange, moneySeries, periodRange } from "./dashboardData.js";
+import { TREND_PERIODS, eggTotals, inRange, moneySeries, monthlyEggSeries, monthsBackStart, periodRange } from "./dashboardData.js";
 import KpiCard from "./KpiCard.jsx";
 import { useDashboardOverview } from "./useDashboardOverview.js";
 
 const CAUSE_LIMIT = 4; // causes shown; the rest are added up as "Other"
 const GRID_COLUMNS = 3;
 const FULL_BOARD = 6; // grid cells in two full rows of three
+const EGG_MONTHS = 12; // months shown in the egg production chart
 
 const plural = (count, word, many = `${word}s`) => `${formatNumber(count)} ${count === 1 ? word : many}`;
 const sumAmounts = (records) => records.reduce((sum, record) => sum + (Number(record.amount) || 0), 0);
@@ -294,8 +295,9 @@ export default function DashboardPage() {
   const period = "30d";
   const range = periodRange(period, date);
   const phrase = TREND_PERIODS[period].phrase;
-  const eggPoints = useMemo(() => eggSeries(period, date, eggRecords), [period, date, eggRecords]);
-  const eggPeriod = eggTotals(eggRecords, range);
+  // Egg production is shown by month over the last 12 months.
+  const eggPoints = useMemo(() => monthlyEggSeries(date, eggRecords, EGG_MONTHS), [date, eggRecords]);
+  const eggPeriod = eggTotals(eggRecords, { from: monthsBackStart(date, EGG_MONTHS), to: date });
   const causes = useMemo(() => {
     const groups = Object.values(mortality.filter((record) => inRange(record, range)).reduce((all, record) => {
       const label = String(record.cause || "Unspecified").trim() || "Unspecified";
@@ -337,14 +339,14 @@ export default function DashboardPage() {
     node: (
       <Card
         title="Egg production"
-        description={eggPeriod.days ? `${formatNumber(eggPeriod.eggs)} eggs in ${phrase} · ${eggPeriod.rate}% average laying rate` : `Eggs collected in ${phrase}`}
+        description={eggPeriod.days ? `${formatNumber(eggPeriod.eggs)} eggs in the last 12 months · ${eggPeriod.rate}% average laying rate` : "Eggs collected each month"}
       >
         {data.eggsQuery.isLoading ? (
           <div className="loading-skeleton chart-skeleton" aria-hidden="true" />
         ) : eggPeriod.days ? (
-          <AreaChart data={eggPoints} formatValue={(value) => `${formatNumber(value)} eggs`} caption={`Eggs collected, ${phrase}`} valueLabel="Eggs" integer />
+          <AreaChart data={eggPoints} formatValue={(value) => `${formatNumber(value)} eggs`} caption="Eggs collected each month, last 12 months" valueLabel="Eggs" periodLabel="Month" maxLabels={EGG_MONTHS} integer />
         ) : (
-          <p className="card-empty-text">No eggs recorded in {phrase}.</p>
+          <p className="card-empty-text">No eggs recorded in the last 12 months.</p>
         )}
       </Card>
     ),
