@@ -1,41 +1,41 @@
-// Dashboard: today's key figures, egg production over the year, what needs
-// attention now, and short summaries of vaccines, losses and money that link
-// to their pages. Cards a role may not read are left out rather than shown empty.
-// Uses the shared header (greeting) and the same components as the list pages.
-import { ArrowDownToLine, ArrowRight, Bell, Bird, CircleCheck, Egg, ShieldCheck, Skull, Syringe, TrendingDown, TrendingUp, TriangleAlert, Wheat } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+// Dashboard: a one-screen summary of the main things on the farm.
+//   1. Headline totals: live birds, eggs today, deaths this week, vaccines,
+//      feed needed today and this month's profit or loss.
+//   2. Egg production and what needs attention.
+//   3. Money, deaths by cause and vaccination status.
+// View only: no links or switches on the page; the charts cover the last 30
+// days. On laptop and desktop screens the page is sized to the window, so it
+// does not scroll; on tablets and phones the cards stack and scroll as usual.
+// Every card checks the role first: what a role may not read is left out, and
+// the rows close up so no gaps are left.
+import {
+  ArrowDownToLine, Bell, Bird, CircleCheck, Egg, Skull, Sun, Sunrise, Sunset, Syringe, TrendingDown,
+  TrendingUp, TriangleAlert, Wallet, Wheat,
+} from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import Badge from "../../components/Badge.jsx";
 import Card from "../../components/Card.jsx";
+import AreaChart from "../../components/charts/AreaChart.jsx";
 import BarChart from "../../components/charts/BarChart.jsx";
-import ColumnChart from "../../components/charts/ColumnChart.jsx";
-import EmptyState from "../../components/EmptyState.jsx";
+import GroupedColumnChart from "../../components/charts/GroupedColumnChart.jsx";
+import { compactNumber } from "../../components/charts/scale.js";
+import SegmentedBar from "../../components/charts/SegmentedBar.jsx";
 import Notice from "../../components/Notice.jsx";
-import StatCard from "../../components/StatCard.jsx";
 import PageActions from "../../layout/PageActions.jsx";
-import { batchLabel, formatKg, formatLeones, formatNumber, percentOf, shortDate } from "../../lib/format.js";
+import { batchLabel, formatKg, formatLeones, formatNumber, shiftDate, shortDate } from "../../lib/format.js";
+import { useFeedPlan } from "../feeding/useFeedPlan.js";
 import { STATUS, dueText } from "../vaccines/schedule.js";
+import { TREND_PERIODS, eggSeries, eggTotals, inRange, moneySeries, periodRange } from "./dashboardData.js";
+import KpiCard from "./KpiCard.jsx";
 import { useDashboardOverview } from "./useDashboardOverview.js";
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const UPCOMING_LIMIT = 5;
-const CAUSE_LIMIT = 5;
+const CAUSE_LIMIT = 4; // causes shown; the rest are added up as "Other"
+const GRID_COLUMNS = 3;
+const FULL_BOARD = 6; // grid cells in two full rows of three
 
-// First day ("YYYY-MM-DD") of each period the money card can show.
-function periodStart(period, date) {
-  const [year, month] = date.split("-").map(Number);
-  if (period === "year") return `${year}-01-01`;
-  if (period === "quarter") {
-    const first = new Date(year, month - 3, 1);
-    return `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, "0")}-01`;
-  }
-  return `${date.slice(0, 7)}-01`;
-}
-const PERIODS = { month: "This month", quarter: "Last 3 months", year: "This year" };
-
-const sumAmounts = (records) => records.reduce((sum, record) => sum + Number(record.amount || 0), 0);
 const plural = (count, word, many = `${word}s`) => `${formatNumber(count)} ${count === 1 ? word : many}`;
+const sumAmounts = (records) => records.reduce((sum, record) => sum + (Number(record.amount) || 0), 0);
 
 function downloadCsv(rows) {
   const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\n");
@@ -45,10 +45,6 @@ function downloadCsv(rows) {
   link.download = "farm-dashboard.csv";
   link.click();
   URL.revokeObjectURL(url);
-}
-
-function CardLink({ to, children }) {
-  return <Link className="card-link" to={to}>{children}<ArrowRight size={14} aria-hidden="true" /></Link>;
 }
 
 function CardSkeleton({ rows = 3 }) {
@@ -80,7 +76,6 @@ function AttentionList({ loading, items, clearText }) {
           <span className="attention-text">
             <strong>{item.title}</strong>
             <span>{item.detail}</span>
-            <Link to={item.to}>{item.action}</Link>
           </span>
         </li>
       ))}
@@ -141,79 +136,183 @@ function AttentionBell({ count, children }) {
   );
 }
 
+// Breakpoints shared with components.css: below FIT_MIN_WIDTH the grid has two
+// columns (one below 820px) and the page scrolls; at or above it the
+// dashboard is sized to the window.
+const TWO_COLUMNS = "(max-width: 1150px)";
+const ONE_COLUMN = "(max-width: 820px)";
+const FIT_MIN_WIDTH = 1151;
+const FIT_MIN_HEIGHT = 520; // shorter than this, the cards would be too squashed to read
+const FIT_BOTTOM_GAP = 20;
+
+const columnsNow = () => (window.matchMedia(ONE_COLUMN).matches ? 1 : window.matchMedia(TWO_COLUMNS).matches ? 2 : GRID_COLUMNS);
+
+function useGridColumns() {
+  const [columns, setColumns] = useState(columnsNow);
+  useEffect(() => {
+    const queries = [window.matchMedia(TWO_COLUMNS), window.matchMedia(ONE_COLUMN)];
+    const update = () => setColumns(columnsNow());
+    queries.forEach((query) => query.addEventListener("change", update));
+    return () => queries.forEach((query) => query.removeEventListener("change", update));
+  }, []);
+  return columns;
+}
+
+// Sizes the dashboard to end just above the bottom of the window, so the page
+// does not scroll. Returns null (normal flow) on narrow or very short windows.
+function useFitToWindow() {
+  const ref = useRef(null);
+  const [fit, setFit] = useState(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const element = ref.current;
+      if (!element || window.innerWidth < FIT_MIN_WIDTH) return setFit(null);
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      const frame = element.closest(".app-content-inner");
+      const framePadding = frame ? parseFloat(getComputedStyle(frame).paddingBottom) || 0 : 0;
+      const height = Math.floor(window.innerHeight - top - FIT_BOTTOM_GAP);
+      // The negative margin cancels the page frame's bottom padding, leaving FIT_BOTTOM_GAP.
+      return setFit(height >= FIT_MIN_HEIGHT ? { height, marginBottom: FIT_BOTTOM_GAP - framePadding } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  return [ref, fit];
+}
+
+// Lays cards out in rows. Each card asks for a width in columns; a card that
+// does not fit on the current row starts a new one, and the card before it
+// widens to close the gap. The last card fills its row. So no row is ever
+// left with a hole, whatever the screen width or however many cards the role sees.
+function BoardGrid({ cards }) {
+  const columns = useGridColumns();
+  const visible = cards.filter(Boolean);
+  if (!visible.length) return null;
+  const spans = [];
+  let used = 0;
+  visible.forEach((card) => {
+    const span = Math.min(card.span, columns);
+    if (used + span > columns) {
+      spans[spans.length - 1] += columns - used;
+      used = 0;
+    }
+    spans.push(span);
+    used = (used + span) % columns;
+  });
+  if (used) spans[spans.length - 1] += columns - used;
+  return (
+    <div className="board-grid">
+      {visible.map((card, index) => (
+        <div key={card.key} className="board-cell" style={{ gridColumn: `span ${spans[index]}` }}>{card.node}</div>
+      ))}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const data = useDashboardOverview();
-  const { canRead, canWrite } = useAuth();
+  const feedQuery = useFeedPlan();
+  const { canRead } = useAuth();
+  const [fitRef, fit] = useFitToWindow();
   const { date } = data;
-  const thisYear = Number(date.slice(0, 4));
-  const [year, setYear] = useState(thisYear);
-  const [flock, setFlock] = useState("all");
-  const [period, setPeriod] = useState("month");
 
   const overview = data.dashboardQuery.data;
   const summary = data.summaryQuery.data;
   const latestEggs = overview?.latestEggDay ?? null;
   const eggsRecordedToday = latestEggs?.date === date;
-  const canReadIncome = canRead("income");
-  const canReadExpenditure = canRead("expenditure");
-
-  // ----- Egg production by month -----
-  const flockOptions = data.batches.filter((batch) => data.eggRecords.some((record) => record.batchId === batch.id));
-  const eggYears = [...new Set([thisYear, ...data.eggRecords.map((record) => Number(record.recordedOn.slice(0, 4)))])].sort((a, b) => b - a);
-  const monthlyEggs = useMemo(() => {
-    const records = data.eggRecords.filter((record) => record.recordedOn.startsWith(String(year)) && (flock === "all" || record.batchId === flock));
-    return MONTHS.map((label, index) => {
-      const month = records.filter((record) => Number(record.recordedOn.slice(5, 7)) === index + 1);
-      return {
-        label,
-        axisLabel: label.slice(0, 3),
-        shortLabel: label[0],
-        value: month.length ? month.reduce((sum, record) => sum + Number(record.eggs || 0), 0) : null,
-        highlight: year === thisYear && index + 1 === Number(date.slice(5, 7)),
-      };
-    });
-  }, [data.eggRecords, year, flock, thisYear, date]);
-  const yearEggTotal = monthlyEggs.reduce((sum, month) => sum + (month.value ?? 0), 0);
-  const hasYearEggs = monthlyEggs.some((month) => month.value !== null);
+  const canReadMoney = canRead("income") && canRead("expenditure");
+  const eggRecords = data.eggRecords;
+  const mortality = useMemo(() => data.mortalityQuery.data ?? [], [data.mortalityQuery.data]);
+  const income = useMemo(() => data.incomeQuery.data ?? [], [data.incomeQuery.data]);
+  const spending = useMemo(() => data.expenditureQuery.data ?? [], [data.expenditureQuery.data]);
+  const feedPlan = feedQuery.data;
+  const feedTotal = feedPlan?.total ?? overview?.feed?.total ?? 0;
 
   // ----- Vaccines -----
   const upcoming = data.vaccineItems.filter((item) => !item.completed);
   const overdue = upcoming.filter((item) => item.status === "overdue");
   const dueSoon = upcoming.filter((item) => item.status === "due");
+  const later = upcoming.filter((item) => item.status === "upcoming");
+  const given = data.vaccineItems.length - upcoming.length;
   const overdueBatches = new Set(overdue.map((item) => item.batchId)).size;
-
-  // ----- Money for the chosen period -----
-  const from = periodStart(period, date);
-  const inPeriod = (record) => record.recordedOn >= from && record.recordedOn <= date;
-  const income = sumAmounts((data.incomeQuery.data ?? []).filter(inPeriod));
-  const spending = sumAmounts((data.expenditureQuery.data ?? []).filter(inPeriod));
-  const net = income - spending;
-  const moneyLoading = (canReadIncome && data.incomeQuery.isLoading) || (canReadExpenditure && data.expenditureQuery.isLoading);
+  // Roles that cannot open the vaccine pages still get the farm-wide totals.
+  const doses = data.canReadVaccines
+    ? { given, total: data.vaccineItems.length }
+    : { given: overview?.vaccinations?.completed ?? 0, total: overview?.vaccinations?.total ?? 0 };
+  const dosesPercent = doses.total ? Math.round((doses.given / doses.total) * 100) : 0;
 
   // ----- What needs attention now, most urgent first -----
   const layerBatches = data.batches.filter((batch) => batch.birdType === "Layers" && batch.alive > 0);
   const attention = [];
   if (data.canReadVaccines && overdue.length) {
-    attention.push({ key: "overdue", tone: "danger", icon: TriangleAlert, title: `${plural(overdue.length, "vaccine")} overdue`, detail: `In ${plural(overdueBatches, "batch", "batches")}`, to: "/vaccines", action: "Open checklist" });
+    attention.push({ key: "overdue", tone: "danger", icon: TriangleAlert, title: `${plural(overdue.length, "vaccine")} overdue`, detail: `In ${plural(overdueBatches, "batch", "batches")}` });
   }
   if (data.canReadMortality && data.weekDeaths > data.priorComparableDeaths) {
-    attention.push({ key: "deaths", tone: "warning", icon: TrendingUp, title: "Deaths are up this week", detail: `${plural(data.weekDeaths, "death")} so far, against ${formatNumber(data.priorComparableDeaths)} by this point last week`, to: "/mortality", action: "See records" });
+    attention.push({ key: "deaths", tone: "warning", icon: TrendingUp, title: "Deaths are up this week", detail: `${plural(data.weekDeaths, "death")} so far, against ${formatNumber(data.priorComparableDeaths)} by this point last week` });
   }
   if (data.canReadVaccines && dueSoon.length) {
-    attention.push({ key: "due", tone: "warning", icon: Syringe, title: `${plural(dueSoon.length, "vaccine")} due this week`, detail: "Plan the doses before they fall overdue", to: "/vaccines", action: "Open checklist" });
+    attention.push({ key: "due", tone: "warning", icon: Syringe, title: `${plural(dueSoon.length, "vaccine")} due this week`, detail: "Plan the doses before they fall overdue" });
   }
   if (data.canReadEggs && layerBatches.length && !eggsRecordedToday && !data.eggsQuery.isLoading) {
-    attention.push({ key: "eggs", tone: "info", icon: Egg, title: "Today's eggs are not recorded yet", detail: latestEggs ? `Last recorded ${shortDate(latestEggs.date)}` : "No collections recorded yet", to: "/eggs", action: canWrite("eggs") ? "Record eggs" : "See records" });
+    attention.push({ key: "eggs", tone: "info", icon: Egg, title: "Today's eggs are not recorded yet", detail: latestEggs ? `Last recorded ${shortDate(latestEggs.date)}` : "No collections recorded yet" });
   }
-  if (canReadIncome && canReadExpenditure && data.hasMonthlyFinance && data.monthNet < 0) {
-    attention.push({ key: "money", tone: "info", icon: TrendingDown, title: "Spending is ahead of income this month", detail: `${formatLeones(-data.monthNet)} more spent than earned`, to: "/expenditure", action: "See spending" });
+  if (canReadMoney && data.hasMonthlyFinance && data.monthNet < 0) {
+    attention.push({ key: "money", tone: "info", icon: TrendingDown, title: "Spending is ahead of income this month", detail: `${formatLeones(-data.monthNet)} more spent than earned` });
   }
   const attentionLoading = data.summaryQuery.isLoading || (data.canReadVaccines && data.vaccinesLoading) || (data.canReadMortality && data.mortalityQuery.isLoading);
   const alertCount = attention.filter((item) => item.tone !== "info").length;
   // What this role can see is what "all clear" can honestly speak for.
-  const watched = [data.canReadVaccines && "vaccines", data.canReadEggs && "eggs", data.canReadMortality && "losses", canReadIncome && canReadExpenditure && "money"].filter(Boolean);
+  const watched = [data.canReadVaccines && "vaccines", data.canReadEggs && "eggs", data.canReadMortality && "losses", canReadMoney && "money"].filter(Boolean);
   const clearList = !watched.length ? "" : watched.length > 1 ? `${watched.slice(0, -1).join(", ")} and ${watched.at(-1)} are on track.` : `${watched[0]} ${watched[0] === "money" ? "is" : "are"} on track.`;
   const clearText = clearList ? clearList[0].toUpperCase() + clearList.slice(1) : "";
+
+  // ----- Headline totals -----
+  const monthNet = data.monthNet;
+  const kpis = [
+    <KpiCard key="birds" label="Live birds" icon={Bird} loading={data.summaryQuery.isLoading} value={formatNumber(summary?.available ?? 0)} />,
+    eggsRecordedToday
+      ? <KpiCard key="eggs" label="Eggs today" icon={Egg} loading={data.dashboardQuery.isLoading} value={formatNumber(latestEggs.eggs)} />
+      : <KpiCard key="eggs" label="Eggs today" icon={Egg} loading={data.dashboardQuery.isLoading} value="Not recorded" textValue />,
+    data.canReadMortality && (
+      <KpiCard key="deaths" label="Deaths this week" icon={Skull} loading={data.mortalityQuery.isLoading} value={formatNumber(data.weekDeaths)} />
+    ),
+    data.canReadVaccines
+      ? <KpiCard key="vaccines" label="Vaccines overdue" icon={Syringe} loading={data.vaccinesLoading} value={formatNumber(overdue.length)} />
+      : <KpiCard key="vaccines" label="Vaccines given" icon={Syringe} loading={data.dashboardQuery.isLoading} value={`${dosesPercent}%`} />,
+    <KpiCard key="feed" label="Feed today" icon={Wheat} loading={feedQuery.isLoading && data.dashboardQuery.isLoading} value={formatKg(feedTotal)} />,
+    canReadMoney && (
+      <KpiCard
+        key="money" label={monthNet < 0 ? "Loss this month" : "Profit this month"} icon={Wallet}
+        loading={data.incomeQuery.isLoading || data.expenditureQuery.isLoading}
+        unit={monthNet < 0 ? "−Le" : "Le"} value={compactNumber(Math.abs(monthNet))} fullValue={formatLeones(Math.abs(monthNet))}
+      />
+    ),
+  ].filter(Boolean);
+
+  // ----- Charts: always the last 30 days -----
+  const period = "30d";
+  const range = periodRange(period, date);
+  const phrase = TREND_PERIODS[period].phrase;
+  const eggPoints = useMemo(() => eggSeries(period, date, eggRecords), [period, date, eggRecords]);
+  const eggPeriod = eggTotals(eggRecords, range);
+  const causes = useMemo(() => {
+    const groups = Object.values(mortality.filter((record) => inRange(record, range)).reduce((all, record) => {
+      const label = String(record.cause || "Unspecified").trim() || "Unspecified";
+      const key = label.toLocaleLowerCase();
+      all[key] ??= { label, value: 0 };
+      all[key].value += Number(record.deaths) || 0;
+      return all;
+    }, {})).sort((a, b) => b.value - a.value);
+    if (groups.length <= CAUSE_LIMIT) return groups;
+    const rest = groups.slice(CAUSE_LIMIT - 1).reduce((sum, cause) => sum + cause.value, 0);
+    return [...groups.slice(0, CAUSE_LIMIT - 1), { label: "Other causes", value: rest }];
+  }, [mortality, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const periodDeaths = causes.reduce((total, cause) => total + cause.value, 0);
+  const moneyPoints = useMemo(() => moneySeries(period, date, income, spending), [period, date, income, spending]);
+  const periodIncome = sumAmounts(income.filter((record) => inRange(record, range)));
+  const periodSpending = sumAmounts(spending.filter((record) => inRange(record, range)));
+  const periodNet = periodIncome - periodSpending;
 
   const exportSnapshot = () => downloadCsv([
     ["Figure", "Value"],
@@ -223,18 +322,169 @@ export default function DashboardPage() {
     ["Eggs today", eggsRecordedToday ? latestEggs.eggs : "Not recorded"],
     ["Laying rate today (%)", eggsRecordedToday ? latestEggs.percent : ""],
     ["Deaths this week", data.canReadMortality ? data.weekDeaths : ""],
+    ["Vaccine doses given (%)", dosesPercent],
     ["Vaccines overdue", data.canReadVaccines ? overdue.length : ""],
     ["Vaccines due this week", data.canReadVaccines ? dueSoon.length : ""],
-    ["Feed needed today (kg)", overview?.feed?.total ?? ""],
-    ...(canReadIncome ? [[`Income, ${PERIODS[period].toLowerCase()} (Le)`, income]] : []),
-    ...(canReadExpenditure ? [[`Spending, ${PERIODS[period].toLowerCase()} (Le)`, spending]] : []),
+    ["Feed needed today (kg)", feedTotal],
+    ...(canReadMoney ? [["Income this month (Le)", data.monthIncome], ["Spending this month (Le)", data.monthExpenditure], ["Net this month (Le)", monthNet]] : []),
   ]);
 
-  const statsLoading = data.summaryQuery.isLoading || data.dashboardQuery.isLoading;
   const error = data.dashboardQuery.error ?? data.summaryQuery.error;
 
+  // ----- Cards -----
+  const eggCard = data.canReadEggs && {
+    key: "eggs", span: 2,
+    node: (
+      <Card
+        title="Egg production"
+        description={eggPeriod.days ? `${formatNumber(eggPeriod.eggs)} eggs in ${phrase} · ${eggPeriod.rate}% average laying rate` : `Eggs collected in ${phrase}`}
+      >
+        {data.eggsQuery.isLoading ? (
+          <div className="loading-skeleton chart-skeleton" aria-hidden="true" />
+        ) : eggPeriod.days ? (
+          <AreaChart data={eggPoints} formatValue={(value) => `${formatNumber(value)} eggs`} caption={`Eggs collected, ${phrase}`} valueLabel="Eggs" integer />
+        ) : (
+          <p className="card-empty-text">No eggs recorded in {phrase}.</p>
+        )}
+      </Card>
+    ),
+  };
+
+  const attentionCard = watched.length > 0 && {
+    key: "attention", span: 1,
+    node: (
+      <Card className="attention-card" title="Needs attention" description="Things to act on today.">
+        <div className="card-scroll">
+          <AttentionList loading={attentionLoading} items={attention} clearText={clearText} />
+        </div>
+      </Card>
+    ),
+  };
+
+  const moneyCard = canReadMoney && {
+    key: "money", span: 1,
+    node: (
+      <Card
+        className="money-card"
+        title="Money"
+        description={periodIncome + periodSpending ? `Last 30 days · ${periodNet < 0 ? "net loss" : "net profit"} Le ${compactNumber(Math.abs(periodNet))}` : `Income and spending in ${phrase}.`}
+      >
+        {data.incomeQuery.isLoading || data.expenditureQuery.isLoading ? (
+          <div className="loading-skeleton chart-skeleton" aria-hidden="true" />
+        ) : (
+          <div className="money-board">
+            {periodIncome + periodSpending > 0 ? (
+              <GroupedColumnChart
+                series={[
+                  { key: "income", label: "Income", color: "var(--brand-600)", total: `Le ${compactNumber(periodIncome)}` },
+                  { key: "spending", label: "Spending", color: "var(--amber-500)", total: `Le ${compactNumber(periodSpending)}` },
+                ]}
+                data={moneyPoints}
+                formatValue={formatLeones}
+                caption={`Income and spending, ${phrase}`}
+                periodLabel="Week"
+              />
+            ) : (
+              <p className="card-empty-text">No income or spending recorded in {phrase}.</p>
+            )}
+          </div>
+        )}
+      </Card>
+    ),
+  };
+
+  const causesCard = data.canReadMortality && {
+    key: "causes", span: 1,
+    node: (
+      <Card title="Deaths by cause" description={periodDeaths ? `${plural(periodDeaths, "death")} in ${phrase}.` : `Losses in ${phrase}.`}>
+        {data.mortalityQuery.isLoading ? (
+          <CardSkeleton />
+        ) : causes.length ? (
+          <div className="card-scroll">
+            <BarChart tone="danger" bars={causes.map((cause) => ({ ...cause, displayValue: formatNumber(cause.value) }))} />
+          </div>
+        ) : (
+          <p className="card-empty-text">No deaths recorded in {phrase}.</p>
+        )}
+      </Card>
+    ),
+  };
+
+  const vaccinationCard = {
+    key: "vaccination", span: 1,
+    node: (
+      <Card
+        title="Vaccination status"
+        description={doses.total ? `${dosesPercent}% of scheduled doses given.` : "Scheduled doses across active batches."}
+      >
+        {(data.canReadVaccines ? data.vaccinesLoading : data.dashboardQuery.isLoading) ? (
+          <CardSkeleton />
+        ) : doses.total ? (
+          <div className="vaccination-status">
+            <SegmentedBar
+              label="Scheduled vaccine doses"
+              parts={data.canReadVaccines ? [
+                { key: "done", label: STATUS.done.label, value: given, color: "var(--brand-500)", ink: "light" },
+                { key: "due", label: STATUS.due.label, value: dueSoon.length, color: "var(--amber-500)", ink: "dark" },
+                { key: "overdue", label: STATUS.overdue.label, value: overdue.length, color: "var(--red-600)", ink: "light" },
+                { key: "upcoming", label: STATUS.upcoming.label, value: later.length, color: "var(--neutral-300)", ink: "dark" },
+              ] : [
+                { key: "done", label: "Given", value: doses.given, color: "var(--brand-500)", ink: "light" },
+                { key: "left", label: "Not yet given", value: doses.total - doses.given, color: "var(--neutral-300)", ink: "dark" },
+              ]}
+            />
+            {/* The most urgent dose: the list is sorted overdue first, then by due date. */}
+            {data.canReadVaccines && upcoming.length > 0 && (
+              <div className="vaccination-next">
+                <h3 className="vaccination-next-title">Most urgent</h3>
+                <div className="vaccination-next-item">
+                  <span className="vaccination-next-text">
+                    <strong>{upcoming[0].name}</strong>
+                    <span>{batchLabel(upcoming[0].batch)} · {dueText(upcoming[0].batch, upcoming[0], date)}</span>
+                  </span>
+                  <Badge tone={STATUS[upcoming[0].status]?.tone}>{STATUS[upcoming[0].status]?.label}</Badge>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="card-empty-text">Register a batch to start its vaccine schedule.</p>
+        )}
+      </Card>
+    ),
+  };
+
+  // Today's feeding fills the board for roles that see fewer of the cards above.
+  const mainCards = [eggCard, attentionCard, moneyCard, causesCard, vaccinationCard].filter(Boolean);
+  const usedCells = mainCards.reduce((total, card) => total + card.span, 0);
+  const feedingCard = usedCells < FULL_BOARD && canRead("feeding") && {
+    key: "feeding", span: 1,
+    node: (
+      <Card title="Today's feeding" description="Worked out from each batch's type and age.">
+        {feedQuery.isLoading ? (
+          <CardSkeleton />
+        ) : feedPlan?.birds ? (
+          <div className="feed-today">
+            <p className="card-hero"><strong>{formatKg(feedPlan.total)}</strong><span>for {plural(feedPlan.birds, "bird")}</span></p>
+            <ul className="feed-times">
+              {[["Morning", Sunrise, feedPlan.morning], ["Afternoon", Sun, feedPlan.afternoon], ["Evening", Sunset, feedPlan.evening]].map(([label, Icon, kg]) => (
+                <li key={label}><Icon size={16} aria-hidden="true" /><span>{label}</span><strong>{formatKg(kg)}</strong></li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="card-empty-text">Register birds to see how much feed they need.</p>
+        )}
+      </Card>
+    ),
+  };
+
   return (
-    <div className="page-stack">
+    <div
+      ref={fitRef}
+      className={`dashboard ${fit ? "is-fit" : ""}`.trim()}
+      style={fit ? { height: fit.height, marginBottom: fit.marginBottom } : undefined}
+    >
       <PageActions>
         <button className="secondary-button" type="button" onClick={exportSnapshot}>
           <ArrowDownToLine size={16} aria-hidden="true" />
@@ -249,157 +499,9 @@ export default function DashboardPage() {
 
       {error && <Notice tone="error">{error.message}</Notice>}
 
-      <section className="stat-grid" aria-label="Today on the farm">
-        <StatCard
-          label="Live birds" icon={Bird} tone="brand" loading={statsLoading}
-          value={formatNumber(summary?.available ?? 0)}
-          hint={data.canReadBatches ? `In ${plural(data.batches.length, "active batch", "active batches")}` : "Alive on the farm"}
-        />
-        {eggsRecordedToday ? (
-          <StatCard label="Eggs today" icon={Egg} tone="warning" loading={statsLoading} value={formatNumber(latestEggs.eggs)} hint={`${latestEggs.percent}% laying rate`} />
-        ) : (
-          <StatCard
-            label="Eggs today" icon={Egg} tone="warning" loading={statsLoading} textValue value="Not recorded"
-            hint={latestEggs ? `Last: ${formatNumber(latestEggs.eggs)} on ${shortDate(latestEggs.date)}` : "No eggs recorded yet"}
-          />
-        )}
-        {data.canReadMortality ? (
-          <StatCard
-            label="Deaths this week" icon={Skull} tone="danger" loading={data.mortalityQuery.isLoading}
-            value={formatNumber(data.weekDeaths)}
-            hint={`${formatNumber(data.priorComparableDeaths)} by this point last week`}
-          />
-        ) : (
-          <StatCard
-            label="Vaccines given" icon={ShieldCheck} tone="danger" loading={statsLoading}
-            value={`${percentOf(overview?.vaccinations?.completed ?? 0, overview?.vaccinations?.total ?? 0)}%`}
-            hint={`${formatNumber(overview?.vaccinations?.completed ?? 0)} of ${formatNumber(overview?.vaccinations?.total ?? 0)} doses`}
-          />
-        )}
-        <StatCard
-          label="Feed needed today" icon={Wheat} tone="info" loading={statsLoading}
-          value={formatKg(overview?.feed?.total ?? 0)}
-          hint={`For ${plural(overview?.feed?.birds ?? 0, "bird")}`}
-        />
-      </section>
+      <section className="kpi-row" aria-label="Farm totals">{kpis}</section>
 
-      <div className="overview-main">
-        {data.canReadEggs && (
-          <Card
-            title="Egg production"
-            description={hasYearEggs ? `${formatNumber(yearEggTotal)} eggs collected in ${year}` : `Eggs collected each month in ${year}`}
-            actions={
-              <>
-                {flockOptions.length > 1 && (
-                  <label className="toolbar-select">
-                    <span className="visually-hidden">Batch</span>
-                    <select value={flock} onChange={(event) => setFlock(event.target.value)}>
-                      <option value="all">All batches</option>
-                      {flockOptions.map((batch) => <option key={batch.id} value={batch.id}>{batchLabel(batch)}</option>)}
-                    </select>
-                  </label>
-                )}
-                <label className="toolbar-select toolbar-select-compact">
-                  <span className="visually-hidden">Year</span>
-                  <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
-                    {eggYears.map((item) => <option key={item} value={item}>{item}</option>)}
-                  </select>
-                </label>
-              </>
-            }
-          >
-            {data.eggsQuery.isLoading ? (
-              <div className="loading-skeleton chart-skeleton" aria-hidden="true" />
-            ) : hasYearEggs ? (
-              <ColumnChart data={monthlyEggs} formatValue={formatNumber} caption={`Eggs collected each month in ${year}`} valueLabel="Eggs" />
-            ) : (
-              <EmptyState
-                icon={Egg}
-                title={`No eggs recorded in ${year}`}
-                description="Monthly totals appear here once collections are recorded."
-                action={canWrite("eggs") && <Link className="primary-button" to="/eggs">Record eggs</Link>}
-              />
-            )}
-          </Card>
-        )}
-
-        {watched.length > 0 && (
-        <Card className="attention-card" title="Needs attention" description="Things to act on today.">
-          <AttentionList loading={attentionLoading} items={attention} clearText={clearText} />
-        </Card>
-        )}
-      </div>
-
-      <div className="overview-row">
-        {data.canReadVaccines && (
-          <Card title="Upcoming vaccines" description="Overdue first, then by due date." actions={<CardLink to="/vaccines">All</CardLink>}>
-            {data.vaccinesLoading ? (
-              <CardSkeleton rows={4} />
-            ) : upcoming.length ? (
-              <ul className="overview-list">
-                {upcoming.slice(0, UPCOMING_LIMIT).map((item) => (
-                  <li key={`${item.batchId}-${item.vaccineId}`} className="overview-list-item">
-                    <span className="overview-list-text">
-                      <strong>{item.name}</strong>
-                      <span>{batchLabel(item.batch)} · {dueText(item.batch, item, date)}</span>
-                    </span>
-                    <Badge tone={STATUS[item.status]?.tone}>{STATUS[item.status]?.label}</Badge>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="card-empty-text">{data.batches.length ? "Every scheduled vaccine has been given." : "Register a batch to see its schedule."}</p>
-            )}
-          </Card>
-        )}
-
-        {data.canReadMortality && (
-          <Card title="Deaths by cause" description="All recorded losses." actions={<CardLink to="/mortality">Records</CardLink>}>
-            {data.mortalityQuery.isLoading ? (
-              <CardSkeleton />
-            ) : data.mortalityByCause.length ? (
-              <BarChart tone="danger" bars={data.mortalityByCause.slice(0, CAUSE_LIMIT).map((cause) => ({ ...cause, displayValue: formatNumber(cause.value) }))} />
-            ) : (
-              <p className="card-empty-text">No deaths recorded.</p>
-            )}
-          </Card>
-        )}
-
-        {canReadIncome && (
-          <Card
-            title="Money"
-            description="Income and spending recorded."
-            actions={
-              <label className="toolbar-select toolbar-select-compact">
-                <span className="visually-hidden">Period</span>
-                <select value={period} onChange={(event) => setPeriod(event.target.value)}>
-                  {Object.entries(PERIODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </label>
-            }
-          >
-            {moneyLoading ? (
-              <CardSkeleton />
-            ) : (
-              <>
-                <BarChart
-                  maxValue={Math.max(income, spending, 1)}
-                  bars={[
-                    { label: "Income", value: income, displayValue: formatLeones(income), color: "var(--brand-500)" },
-                    ...(canReadExpenditure ? [{ label: "Spending", value: spending, displayValue: formatLeones(spending), color: "var(--amber-500)" }] : []),
-                  ]}
-                />
-                {canReadExpenditure && (
-                  <p className={`money-net ${net < 0 ? "is-negative" : ""}`.trim()}>
-                    <span>{net < 0 ? "Net loss" : "Net"}</span>
-                    <strong>{formatLeones(Math.abs(net))}</strong>
-                  </p>
-                )}
-              </>
-            )}
-          </Card>
-        )}
-      </div>
+      <BoardGrid cards={[...mainCards, feedingCard]} />
     </div>
   );
 }

@@ -44,6 +44,33 @@
 .sidebar-footer { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-top: 1px solid var(--border-color-subtle); }
 .sidebar-signout-button { border-color: transparent; background: transparent; }
 
+/* Dark green sidebar: the system's main colour. Scoped to .app-sidebar, so the
+   nav links in the mobile "More" sheet keep their light look. */
+.app-sidebar {
+  border-right-color: var(--brand-950);
+  background: linear-gradient(180deg, var(--brand-800) 0%, var(--brand-900) 55%, var(--brand-950) 100%);
+  color: var(--brand-100);
+  color-scheme: dark; /* dark scrollbars in the nav */
+}
+.app-sidebar :focus-visible { outline-color: var(--brand-200); }
+.app-sidebar .sidebar-brand, .app-sidebar .sidebar-footer { border-color: rgba(255, 255, 255, .08); }
+.app-sidebar .brand-mark { background: #fff; color: var(--brand-700); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5); }
+.app-sidebar .sidebar-brand-text strong { color: #fff; }
+.app-sidebar .sidebar-brand-text span { color: var(--brand-200); }
+.app-sidebar .nav-group-label { color: var(--brand-300); letter-spacing: .04em; text-transform: uppercase; }
+.app-sidebar .nav-link { color: var(--brand-100); }
+.app-sidebar .nav-link svg { color: var(--brand-300); }
+.app-sidebar .nav-link:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.app-sidebar .nav-link:hover svg { color: #fff; }
+.app-sidebar .nav-link.active { background: linear-gradient(90deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .06)); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.app-sidebar .nav-link.active svg { color: var(--brand-200); }
+.app-sidebar .nav-link.active::before { background: var(--brand-300); }
+.app-sidebar .avatar { background: rgba(255, 255, 255, .14); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.app-sidebar .user-summary-text strong { color: #fff; }
+.app-sidebar .user-summary-text span { color: var(--brand-200); }
+.app-sidebar .sidebar-signout-button { color: var(--brand-100); }
+.app-sidebar .sidebar-signout-button:hover:not(:disabled) { background: rgba(255, 255, 255, .1); color: #fff; }
+
 /* ---------- User summary (sidebar footer and mobile sheet) ---------- */
 .user-summary { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 auto; min-width: 0; }
 .avatar { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--brand-100); color: var(--brand-800); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); }
