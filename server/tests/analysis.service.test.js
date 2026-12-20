@@ -72,6 +72,16 @@ test("finance cards show net profit, or net loss as a positive amount", () => {
   assert.deepEqual([loss.label, loss.value, loss.status], ["Net loss", 300, "danger"]);
 });
 
+test("the dashboard passes on this month's eggs", () => {
+  const feedPlan = buildFeedPlan([batch("Layers", 200, 10, 24)]);
+  const eggsThisMonth = { from: "2026-12-01", to: "2026-12-20", eggs: 3500, days: 19 };
+  const dashboard = buildDashboard({ latestEggDay: undefined, eggsThisMonth, feedPlan, vaccinations: { completed: 1, total: 11 } });
+  assert.deepEqual(dashboard.eggsThisMonth, eggsThisMonth);
+  assert.equal(buildDashboard({ feedPlan, vaccinations: { completed: 0, total: 0 } }).eggsThisMonth, null);
+  const feedThisMonth = { from: "2026-12-01", to: "2026-12-20", total: 1250.5, days: 20 };
+  assert.deepEqual(buildDashboard({ feedThisMonth, feedPlan, vaccinations: { completed: 0, total: 0 } }).feedThisMonth, feedThisMonth);
+});
+
 test("the dashboard leaves out money when finance is not given", () => {
   const feedPlan = buildFeedPlan([batch("Layers", 200, 10, 24)]);
   const dashboard = buildDashboard({ latestEggDay: undefined, feedPlan, vaccinations: { completed: 1, total: 11 } });

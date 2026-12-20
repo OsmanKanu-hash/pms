@@ -1,6 +1,6 @@
 // Dashboard: a one-screen summary of the main things on the farm.
-//   1. Headline totals: live birds, eggs today, total deaths, vaccines,
-//      feed needed today and this month's profit or loss.
+//   1. Headline totals: live birds, eggs this month, total deaths, vaccines,
+//      feed needed this month so far and this month's profit or loss.
 //   2. Egg production and the flock by batch (what needs attention is in the
 //      bell; roles that cannot see batches get it as a card instead).
 //   3. Money, deaths by cause and vaccination status.
@@ -303,16 +303,21 @@ export default function DashboardPage() {
   const monthNet = data.monthNet;
   const kpis = [
     <KpiCard key="birds" label="Live birds" icon={Bird} loading={data.summaryQuery.isLoading} value={formatNumber(summary?.available ?? 0)} />,
-    eggsRecordedToday
-      ? <KpiCard key="eggs" label="Eggs today" icon={Egg} loading={data.dashboardQuery.isLoading} value={formatNumber(latestEggs.eggs)} />
-      : <KpiCard key="eggs" label="Eggs today" icon={Egg} loading={data.dashboardQuery.isLoading} value="Not recorded" textValue />,
+    // Eggs from the 1st of the current month to today, all batches (from the server, so every role sees it).
+    <KpiCard key="eggs" label="Eggs this month" icon={Egg} loading={data.dashboardQuery.isLoading} value={formatNumber(overview?.eggsThisMonth?.eggs ?? 0)} />,
     data.canReadMortality && (
       <KpiCard key="deaths" label="Total deaths" icon={Skull} loading={data.mortalityQuery.isLoading} value={formatNumber(totalDeaths)} />
     ),
     data.canReadVaccines
       ? <KpiCard key="vaccines" label="Vaccines overdue" icon={Syringe} loading={data.vaccinesLoading} value={formatNumber(overdue.length)} />
       : <KpiCard key="vaccines" label="Vaccines given" icon={Syringe} loading={data.dashboardQuery.isLoading} value={`${dosesPercent}%`} />,
-    <KpiCard key="feed" label="Feed today" icon={Wheat} loading={feedQuery.isLoading && data.dashboardQuery.isLoading} value={formatKg(feedTotal)} />,
+    // Feed needed from the 1st of the current month to today, worked out by the server
+    // day by day from each batch's type, age and live birds (feed given is not recorded).
+    // Shown in whole kilograms; the exact figure is in the tooltip.
+    <KpiCard
+      key="feed" label="Feed this month" icon={Wheat} loading={data.dashboardQuery.isLoading}
+      value={formatNumber(Math.round(overview?.feedThisMonth?.total ?? 0))} suffix="kg" fullValue={formatKg(overview?.feedThisMonth?.total ?? 0)}
+    />,
     canReadMoney && (
       <KpiCard
         key="money" label={monthNet < 0 ? "Loss this month" : "Profit this month"} icon={Wallet}
@@ -354,13 +359,14 @@ export default function DashboardPage() {
     ["Date", date],
     ["Live birds", summary?.available ?? ""],
     ["Active batches", data.canReadBatches ? data.batches.length : ""],
-    ["Eggs today", eggsRecordedToday ? latestEggs.eggs : "Not recorded"],
+    ["Eggs this month", overview?.eggsThisMonth?.eggs ?? 0],
     ["Laying rate today (%)", eggsRecordedToday ? latestEggs.percent : ""],
     ["Total deaths", data.canReadMortality ? totalDeaths : ""],
     ["Vaccine doses given (%)", dosesPercent],
     ["Vaccines overdue", data.canReadVaccines ? overdue.length : ""],
     ["Vaccines due this week", data.canReadVaccines ? dueSoon.length : ""],
     ["Feed needed today (kg)", feedTotal],
+    ["Feed needed this month (kg)", overview?.feedThisMonth?.total ?? 0],
     ...(canReadMoney ? [["Income this month (Le)", data.monthIncome], ["Spending this month (Le)", data.monthExpenditure], ["Net this month (Le)", monthNet]] : []),
   ]);
 

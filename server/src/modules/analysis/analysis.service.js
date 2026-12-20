@@ -119,9 +119,13 @@ export function buildAnalysis({ batches = [], eggDays = [], causes = [], vaccina
 }
 
 // latestEggDay: the newest day with percent, or undefined.
-export function buildDashboard({ latestEggDay, feedPlan, vaccinations, finance = null }) {
+// eggsThisMonth: { from, to, eggs, days } for the current month so far, or undefined.
+// feedThisMonth: { from, to, total, days } feed needed this month so far (kg), or undefined.
+export function buildDashboard({ latestEggDay, eggsThisMonth, feedThisMonth, feedPlan, vaccinations, finance = null }) {
   return {
     latestEggDay: latestEggDay ?? null,
+    eggsThisMonth: eggsThisMonth ?? null,
+    feedThisMonth: feedThisMonth ?? null,
     feed: { total: feedPlan.total, birds: feedPlan.birds },
     vaccinations,
     finance: finance && {

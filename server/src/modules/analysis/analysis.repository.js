@@ -14,6 +14,30 @@ export async function eggDays({ limit = null } = {}, exec = db) {
   return rows;
 }
 
+// Eggs collected from `from` to `to` (inclusive) across all batches.
+export async function eggsBetween(from, to, exec = db) {
+  const { rows } = await exec.query(
+    `select coalesce(sum(eggs), 0)::int as eggs, count(distinct recorded_on)::int as days
+       from egg_records
+      where recorded_on between $1 and $2`,
+    [from, to],
+  );
+  return rows[0];
+}
+
+// Deaths per batch per day up to `to` (inclusive), oldest first.
+export async function deathsByBatchDay(to, exec = db) {
+  const { rows } = await exec.query(
+    `select batch_id as "batchId", recorded_on::text as "recordedOn", sum(deaths)::int as deaths
+       from mortality_records
+      where recorded_on <= $1
+      group by batch_id, recorded_on
+      order by recorded_on`,
+    [to],
+  );
+  return rows;
+}
+
 // Deaths per cause, largest first. "Heat stress" and "heat stress" are one cause.
 export async function deathsByCause(exec = db) {
   const { rows } = await exec.query(

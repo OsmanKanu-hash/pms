@@ -1,8 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFeedPlan, dailyFeedGrams } from "../src/modules/feeding/feeding.service.js";
+import { buildFeedPlan, dailyFeedGrams, feedForPeriod } from "../src/modules/feeding/feeding.service.js";
 
 const batch = (birdType, alive, ageWeeks, id = `${birdType}-${ageWeeks}`) => ({ id, birdType, alive, ageWeeks, arrivalDate: "2026-01-01" });
+
+test("feedForPeriod adds up each day from arrival, with that day's birds and age", () => {
+  // 100 layers, 20 weeks old on arrival (120 g a day), arriving on the 10th; 10 die on the 11th.
+  const layers = { id: "a", birdType: "Layers", initialCount: 100, arrivalDate: "2026-12-10", ageAtArrivalWeeks: 20 };
+  const deaths = [{ batchId: "a", recordedOn: "2026-12-11", deaths: 10 }, { batchId: "a", recordedOn: "2026-12-30", deaths: 50 }];
+  // Dec 10: 100 x 120 g = 12 kg; Dec 11: 90 x 120 g = 10.8 kg. The death after "to" is not counted.
+  assert.deepEqual(feedForPeriod([layers], deaths, "2026-12-01", "2026-12-11"), { total: 22.8, days: 11 });
+});
+
+test("feedForPeriod follows a batch into its next age band", () => {
+  // Broilers 2 weeks old on Dec 1 (35 g); from Dec 8 they are 3 weeks old (95 g).
+  const broilers = { id: "b", birdType: "Broilers", initialCount: 10, arrivalDate: "2026-11-01", ageAtArrivalWeeks: 0 };
+  const plan = feedForPeriod([{ ...broilers, arrivalDate: "2026-11-17" }], [], "2026-12-01", "2026-12-08");
+  // Nov 17 + 14 days = Dec 1 (2 weeks): Dec 1-7 at 35 g, Dec 8 at 95 g -> 10 x (7 x 35 + 95) g = 3.4 kg.
+  assert.equal(plan.total, 3.4);
+  assert.equal(feedForPeriod([], [], "2026-12-01", "2026-12-08").total, 0);
+});
 
 test("dailyFeedGrams follows each bird type's age bands", () => {
   assert.deepEqual([2, 3, 5, 6].map((age) => dailyFeedGrams("Broilers", age)), [35, 95, 95, 145]);

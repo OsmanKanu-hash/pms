@@ -1,4 +1,5 @@
 // Feed calculations. Pure functions: no database, so they are easy to test.
+import { currentAgeWeeks, daysBetween } from "../../utils/dates.js";
 
 // Share of the day's feed given at each feeding time.
 export const FEED_SPLIT = { morning: 0.36, afternoon: 0.28, evening: 0.36 };
@@ -30,6 +31,36 @@ function splitByTime(totalKg) {
     afternoon: round(totalKg * FEED_SPLIT.afternoon),
     evening: round(totalKg * FEED_SPLIT.evening),
   };
+}
+
+// The day after `key` ("YYYY-MM-DD").
+function nextDay(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
+
+// Feed needed from `from` to `to` (inclusive), worked out day by day: each batch
+// from the day it arrived, with the birds alive that day (initial count less the
+// deaths up to and including that day) and its age that day.
+// batches: { id, birdType, initialCount, arrivalDate, ageAtArrivalWeeks }
+// deaths:  [{ batchId, recordedOn, deaths }]
+// Returns { total, days } (total in kg).
+export function feedForPeriod(batches = [], deaths = [], from, to) {
+  let totalKg = 0;
+  for (const batch of batches) {
+    const own = deaths
+      .filter((record) => record.batchId === batch.id && record.recordedOn <= to)
+      .sort((left, right) => left.recordedOn.localeCompare(right.recordedOn));
+    const start = batch.arrivalDate > from ? batch.arrivalDate : from;
+    let dead = 0;
+    let next = 0;
+    for (let day = start; day <= to; day = nextDay(day)) {
+      while (next < own.length && own[next].recordedOn <= day) dead += Number(own[next++].deaths) || 0;
+      const alive = Math.max(batch.initialCount - dead, 0);
+      if (alive) totalKg += (alive * dailyFeedGrams(batch.birdType, currentAgeWeeks(batch, day))) / 1000;
+    }
+  }
+  return { total: round(totalKg), days: Math.max(daysBetween(from, to) + 1, 0) };
 }
 
 // batches: described batches (with alive and ageWeeks). Each batch is
