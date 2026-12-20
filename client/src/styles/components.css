@@ -22,6 +22,21 @@
 .attention-clear svg { margin-bottom: var(--space-1); color: var(--success-solid); }
 .attention-clear strong { color: var(--fg-default); font-size: var(--font-size-base); }
 
+/* Bell in the header: opens the Needs attention list in a panel below it. */
+.bell-menu { position: relative; display: inline-flex; }
+.page-header-actions > .bell-menu { flex: 0 0 auto; }
+.bell-panel { position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: var(--z-overlay); width: min(380px, calc(100vw - 2 * var(--space-4))); max-height: min(480px, calc(100vh - 160px)); overflow-y: auto; padding: var(--space-4) var(--space-5) var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-card); box-shadow: var(--shadow-lg); }
+.bell-panel[hidden] { display: none; }
+.bell-panel-header { margin-bottom: var(--space-3); }
+.bell-panel-header h2 { margin: 0; color: var(--fg-default); font-size: var(--font-size-md); font-weight: var(--weight-semibold); }
+.bell-panel-header p { margin: var(--space-1) 0 0; color: var(--fg-muted); font-size: var(--font-size-sm); }
+/* On phones the panel spans the header row, so it lines up with the page edges. */
+@media (max-width: 640px) {
+  .page-header-actions:has(> .bell-menu) { position: relative; }
+  .bell-menu { position: static; }
+  .bell-panel { left: 0; right: 0; width: auto; }
+}
+
 /* Short lists in the summary cards. */
 .overview-list { margin: calc(var(--space-2) * -1) 0; padding: 0; list-style: none; }
 .overview-list-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 0; }

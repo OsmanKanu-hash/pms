@@ -65,6 +65,7 @@ export async function countRecords(id, exec = db) {
   const { rows } = await exec.query(
     `select (select count(*) from mortality_records where batch_id = $1)::int as mortality,
             (select count(*) from egg_records where batch_id = $1)::int as eggs,
+            (select count(*) from batch_vaccinations where batch_id = $1)::int as vaccinations,
             (select min(recorded_on) from (
                select recorded_on from mortality_records where batch_id = $1
                union all

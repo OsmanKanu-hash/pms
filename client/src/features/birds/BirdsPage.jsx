@@ -140,7 +140,7 @@ export default function BirdsPage() {
                   })}
                   onDelete={() => editor.removeRecord(batch.id)}
                   confirmTitle="Remove this batch?"
-                  confirmMessage="A batch that has egg or mortality records is archived instead of deleted, so its history is kept."
+                  confirmMessage="A batch that has egg, mortality or vaccination records is archived instead of deleted, so its history is kept."
                   confirmLabel="Remove batch"
                 />
               ),

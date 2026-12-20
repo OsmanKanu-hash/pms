@@ -6,7 +6,10 @@ const ingredientSchema = z.object({
   percent: z
     .number("Enter each percentage as a number.")
     .positive("Each percentage must be more than zero.")
-    .max(100, "A percentage cannot be more than 100."),
+    .max(100, "A percentage cannot be more than 100.")
+    // Percentages are stored to two decimal places; more would be rounded and
+    // the saved shares would no longer add up to exactly 100%.
+    .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, "Use at most two decimal places for each percentage."),
 });
 
 export const formulaSchema = z.object({

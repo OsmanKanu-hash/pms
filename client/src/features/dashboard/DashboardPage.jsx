@@ -3,7 +3,7 @@
 // to their pages. Cards a role may not read are left out rather than shown empty.
 // Uses the shared header (greeting) and the same components as the list pages.
 import { ArrowDownToLine, ArrowRight, Bell, Bird, CircleCheck, Egg, ShieldCheck, Skull, Syringe, TrendingDown, TrendingUp, TriangleAlert, Wheat } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import Badge from "../../components/Badge.jsx";
@@ -55,6 +55,88 @@ function CardSkeleton({ rows = 3 }) {
   return (
     <div className="skeleton-stack" aria-hidden="true">
       {Array.from({ length: rows }, (_, index) => <span key={index} className="loading-skeleton" />)}
+    </div>
+  );
+}
+
+// The "Needs attention" items, or the all-clear. Shown in the card and in the
+// bell's panel, so both always say the same thing.
+function AttentionList({ loading, items, clearText }) {
+  if (loading) return <CardSkeleton />;
+  if (!items.length) {
+    return (
+      <div className="attention-clear">
+        <CircleCheck size={22} aria-hidden="true" />
+        <strong>Nothing needs attention</strong>
+        <span>{clearText}</span>
+      </div>
+    );
+  }
+  return (
+    <ul className="attention-list">
+      {items.map((item) => (
+        <li key={item.key} className={`attention-item tone-${item.tone}`}>
+          <span className="attention-icon"><item.icon size={16} aria-hidden="true" /></span>
+          <span className="attention-text">
+            <strong>{item.title}</strong>
+            <span>{item.detail}</span>
+            <Link to={item.to}>{item.action}</Link>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The header bell: shows how many alerts there are and opens a panel with the
+// list. The panel follows the button in the page, so Tab moves into it.
+// Escape closes it and returns focus to the bell; so does a click elsewhere.
+function AttentionBell({ count, children }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const wrapperRef = useRef(null);
+  const buttonRef = useRef(null);
+  const panelId = useId();
+  const headingId = useId();
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (!wrapperRef.current?.contains(event.target)) setIsOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      setIsOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isOpen]);
+
+  return (
+    <div className="bell-menu" ref={wrapperRef}>
+      <button
+        ref={buttonRef}
+        className="icon-button header-bell"
+        type="button"
+        aria-label={count ? `Needs attention: ${plural(count, "farm alert")}` : "Needs attention: no farm alerts"}
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <Bell size={18} aria-hidden="true" />
+        {count > 0 && <span className="header-bell-count" aria-hidden="true">{count}</span>}
+      </button>
+      <section className="bell-panel" id={panelId} aria-labelledby={headingId} hidden={!isOpen}>
+        <header className="bell-panel-header">
+          <h2 id={headingId}>Needs attention</h2>
+          <p>Things to act on today.</p>
+        </header>
+        {children}
+      </section>
     </div>
   );
 }
@@ -158,10 +240,11 @@ export default function DashboardPage() {
           <ArrowDownToLine size={16} aria-hidden="true" />
           Export
         </button>
-        <button className="icon-button header-bell" type="button" aria-label={alertCount ? `${plural(alertCount, "farm alert")}` : "No farm alerts"}>
-          <Bell size={18} aria-hidden="true" />
-          {alertCount > 0 && <span className="header-bell-count" aria-hidden="true">{alertCount}</span>}
-        </button>
+        {watched.length > 0 && (
+          <AttentionBell count={alertCount}>
+            <AttentionList loading={attentionLoading} items={attention} clearText={clearText} />
+          </AttentionBell>
+        )}
       </PageActions>
 
       {error && <Notice tone="error">{error.message}</Notice>}
@@ -242,28 +325,7 @@ export default function DashboardPage() {
 
         {watched.length > 0 && (
         <Card className="attention-card" title="Needs attention" description="Things to act on today.">
-          {attentionLoading ? (
-            <CardSkeleton />
-          ) : attention.length ? (
-            <ul className="attention-list">
-              {attention.map((item) => (
-                <li key={item.key} className={`attention-item tone-${item.tone}`}>
-                  <span className="attention-icon"><item.icon size={16} aria-hidden="true" /></span>
-                  <span className="attention-text">
-                    <strong>{item.title}</strong>
-                    <span>{item.detail}</span>
-                    <Link to={item.to}>{item.action}</Link>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="attention-clear">
-              <CircleCheck size={22} aria-hidden="true" />
-              <strong>Nothing needs attention</strong>
-              <span>{clearText}</span>
-            </div>
-          )}
+          <AttentionList loading={attentionLoading} items={attention} clearText={clearText} />
         </Card>
         )}
       </div>

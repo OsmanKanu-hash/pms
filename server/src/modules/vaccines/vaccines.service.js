@@ -24,6 +24,7 @@ export async function listForBatch(batchId) {
 export async function setCompleted(batchId, vaccineId, completed, user) {
   const batch = await findBatch(batchId);
   if (!batch) throw AppError.notFound("Batch not found.");
+  if (batch.status !== "active") throw AppError.badRequest("This batch is archived, so its vaccinations cannot be changed.");
   const vaccine = await repository.findVaccine(vaccineId);
   if (!vaccine || vaccine.birdType !== batch.birdType) {
     throw AppError.badRequest("This vaccine is not on the schedule for this batch.");

@@ -27,6 +27,8 @@ function validate(values) {
   if (!rows.length) ingredients = "Add at least one ingredient.";
   else if (rows.some((item) => !item.name.trim())) ingredients = "Give every ingredient a name.";
   else if (rows.some((item) => !(Number(item.percent) > 0) || Number(item.percent) > 100)) ingredients = "Give every ingredient a share between 0 and 100%.";
+  // Shares are saved to two decimal places, so more would be rounded on saving.
+  else if (rows.some((item) => Math.abs(Number(item.percent) * 100 - Math.round(Number(item.percent) * 100)) > 1e-6)) ingredients = "Use at most two decimal places for each share.";
   else if (new Set(names).size !== names.length) ingredients = "Each ingredient should be listed once.";
   else if (ingredientTotal(rows) !== 100) ingredients = "The shares must add up to exactly 100%.";
   return {
