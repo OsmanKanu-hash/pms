@@ -1,8 +1,10 @@
 // Two or more series side by side for each period, e.g. income and spending each month.
 //   series       [{ key, label, color, total? }]  in a fixed order; colour follows the series;
 //                total is optional text shown beside the name in the legend ("Le 3M")
-//   data         [{ label, axisLabel, shortLabel?, values: { [key]: number | null } }]
-//                null = the period has not happened yet (nothing is drawn)
+//   data         [{ label, axisLabel, shortLabel?, values: { [key]: number | null }, partial? }]
+//                null = the period has not happened yet (nothing is drawn); partial marks
+//                an unfinished period (this month so far), drawn lighter
+//   maxLabels    most labels under the axis (the first and last always show)
 //   formatValue  turns a value into text for the tooltip and the table
 //   caption      names the chart; screen readers also get every value as a table
 // Pointing at a period (or focusing the chart and pressing the arrow keys)
@@ -10,11 +12,11 @@
 import { useState } from "react";
 import { axisNumber, labelIndexes, niceScale } from "./scale.js";
 
-export default function GroupedColumnChart({ series, data, formatValue = (value) => value.toLocaleString(), caption, periodLabel = "Period" }) {
+export default function GroupedColumnChart({ series, data, formatValue = (value) => value.toLocaleString(), caption, periodLabel = "Period", maxLabels = 12 }) {
   const [active, setActive] = useState(null);
   const largest = Math.max(0, ...data.flatMap((item) => series.map((entry) => Number(item.values[entry.key]) || 0)));
   const { top, ticks } = niceScale(largest);
-  const shown = labelIndexes(data.length, 12);
+  const shown = labelIndexes(data.length, maxLabels);
 
   const onKeyDown = (event) => {
     const moves = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
@@ -59,7 +61,7 @@ export default function GroupedColumnChart({ series, data, formatValue = (value)
           {data.map((item, index) => (
             <div
               key={item.label}
-              className={`grouped-chart-group ${active === index ? "is-active" : ""}`.trim()}
+              className={["grouped-chart-group", active === index && "is-active", item.partial && "is-partial"].filter(Boolean).join(" ")}
               onPointerEnter={() => setActive(index)}
             >
               {series.map((entry) => {

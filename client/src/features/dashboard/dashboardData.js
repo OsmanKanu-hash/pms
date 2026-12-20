@@ -1,7 +1,6 @@
-// Calculations behind the dashboard: periods, the series for the charts and
-// laying rates. Plain functions over the records the
-// page already has; no React, no requests. Dates are "YYYY-MM-DD" strings.
-import { longDate, shiftDate, shortDate } from "../../lib/format.js";
+// Calculations behind the dashboard: periods, the monthly series for the
+// charts and laying rates. Plain functions over the records the page already has; no React, no requests. Dates are "YYYY-MM-DD" strings.
+import { shiftDate } from "../../lib/format.js";
 
 // The periods the trend charts can cover. One choice applies to every trend
 // chart, so their figures always describe the same days.
@@ -19,29 +18,11 @@ export function periodRange(period, today) {
 
 export const inRange = (record, { from, to }) => record.recordedOn >= from && record.recordedOn <= to;
 
-export function daysFrom(from, to) {
-  const days = [];
-  for (let day = from; day <= to; day = shiftDate(day, 1)) days.push(day);
-  return days;
-}
-
 const monthName = (year, monthIndex, style) =>
   new Date(year, monthIndex, 1).toLocaleDateString(undefined, style === "long" ? { month: "long", year: "numeric" } : { month: "short" });
 
 const sum = (items, valueOf) => items.reduce((total, item) => total + (Number(valueOf(item)) || 0), 0);
 const percent = (part, whole) => (whole ? Math.round((part / whole) * 100) : null);
-
-// Eggs and layers counted on each recorded day: Map(date -> { eggs, layers }).
-function eggsByDay(records) {
-  const days = new Map();
-  for (const record of records) {
-    const day = days.get(record.recordedOn) ?? { eggs: 0, layers: 0 };
-    day.eggs += Number(record.eggs) || 0;
-    day.layers += Number(record.layersAliveOnDate) || 0;
-    days.set(record.recordedOn, day);
-  }
-  return days;
-}
 
 // Eggs for each of the last `count` months, ending with the current month
 // (which is only "so far"). A month with no records is null, so the line
@@ -87,34 +68,33 @@ export function eggTotals(records, range) {
   return { eggs, layers, rate: percent(eggs, layers), days: new Set(inside.map((record) => record.recordedOn)).size };
 }
 
-// Income and spending for the money chart: per day for 7 days, per week for
-// 30 or 90 days, per month for the year. Months still to come are null.
-export function moneySeries(period, today, income, spending) {
-  const range = periodRange(period, today);
-  const totalsFor = (from, to) => {
-    const inside = (record) => record.recordedOn >= from && record.recordedOn <= to;
-    return { income: sum(income.filter(inside), (record) => record.amount), spending: sum(spending.filter(inside), (record) => record.amount) };
+// Income and spending for each of the last `count` months, ending with the
+// current month (marked partial: it is only "so far").
+export function monthlyMoneySeries(today, income, spending, count = 12) {
+  const totals = new Map();
+  const add = (records, key) => {
+    for (const record of records) {
+      const month = record.recordedOn.slice(0, 7);
+      const entry = totals.get(month) ?? { income: 0, spending: 0 };
+      entry[key] += Number(record.amount) || 0;
+      totals.set(month, entry);
+    }
   };
-
-  if (period === "year") {
-    const year = Number(today.slice(0, 4));
-    const currentMonth = Number(today.slice(5, 7));
-    return Array.from({ length: 12 }, (_, monthIndex) => {
-      const month = String(monthIndex + 1).padStart(2, "0");
-      const values = monthIndex + 1 > currentMonth ? { income: null, spending: null } : totalsFor(`${year}-${month}-01`, `${year}-${month}-31`);
-      return { label: monthName(year, monthIndex, "long"), axisLabel: monthName(year, monthIndex, "short"), shortLabel: monthName(year, monthIndex, "short")[0], values };
-    });
-  }
-
-  if (period === "7d") {
-    return daysFrom(range.from, today).map((day) => ({ label: longDate(day), axisLabel: shortDate(day), values: totalsFor(day, day) }));
-  }
-
-  // Weeks counted back from today, so the latest bar is always a full 7 days.
-  const weeks = [];
-  for (let end = today; end >= range.from; end = shiftDate(end, -7)) {
-    const start = shiftDate(end, -6) < range.from ? range.from : shiftDate(end, -6);
-    weeks.unshift({ label: `${shortDate(start)} to ${shortDate(end)}`, axisLabel: shortDate(start), values: totalsFor(start, end) });
-  }
-  return weeks;
+  add(income, "income");
+  add(spending, "spending");
+  const year = Number(today.slice(0, 4));
+  const monthIndex = Number(today.slice(5, 7)) - 1;
+  return Array.from({ length: count }, (_, offset) => {
+    const date = new Date(year, monthIndex - (count - 1 - offset), 1);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const isCurrent = offset === count - 1;
+    const short = monthName(date.getFullYear(), date.getMonth(), "short");
+    return {
+      label: `${monthName(date.getFullYear(), date.getMonth(), "long")}${isCurrent ? " (so far)" : ""}`,
+      axisLabel: short,
+      shortLabel: short[0],
+      values: totals.get(key) ?? { income: 0, spending: 0 },
+      partial: isCurrent,
+    };
+  });
 }

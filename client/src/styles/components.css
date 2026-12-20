@@ -200,6 +200,7 @@
 .grouped-chart-groups { position: absolute; inset: 0; display: flex; }
 .grouped-chart-group { display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; gap: 2px; min-width: 0; padding: 0 2px; border-radius: var(--radius-xs); }
 .grouped-chart-group.is-active { background: var(--surface-hover); }
+.grouped-chart-group.is-partial .grouped-chart-bar { opacity: .5; }
 .grouped-chart-bar { flex: 0 1 16px; min-height: 0; border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
 .grouped-chart-bar:not(.is-empty) { min-height: 2px; }
 .grouped-chart-labels { display: grid; flex: 0 0 auto; grid-template-columns: repeat(var(--group-count), minmax(0, 1fr)); margin: var(--space-2) 0 0 48px; color: var(--fg-muted); font-size: var(--font-size-xs); text-align: center; }

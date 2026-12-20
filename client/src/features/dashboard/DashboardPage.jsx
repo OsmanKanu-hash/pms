@@ -3,8 +3,8 @@
 //      feed needed today and this month's profit or loss.
 //   2. Egg production and what needs attention.
 //   3. Money, deaths by cause and vaccination status.
-// View only: no links or switches on the page. Egg production is shown by
-// month over the last 12 months; the other charts cover the last 30 days. On laptop and desktop screens the page is sized to the window, so it
+// View only: no links or switches on the page. Egg production and money are
+// shown by month over the last 12 months; deaths by cause covers the last 30 days. On laptop and desktop screens the page is sized to the window, so it
 // does not scroll; on tablets and phones the cards stack and scroll as usual.
 // Every card checks the role first: what a role may not read is left out, and
 // the rows close up so no gaps are left.
@@ -26,14 +26,14 @@ import PageActions from "../../layout/PageActions.jsx";
 import { batchLabel, formatKg, formatLeones, formatNumber, shiftDate, shortDate } from "../../lib/format.js";
 import { useFeedPlan } from "../feeding/useFeedPlan.js";
 import { STATUS, dueText } from "../vaccines/schedule.js";
-import { TREND_PERIODS, eggTotals, inRange, moneySeries, monthlyEggSeries, monthsBackStart, periodRange } from "./dashboardData.js";
+import { TREND_PERIODS, eggTotals, inRange, monthlyEggSeries, monthlyMoneySeries, monthsBackStart, periodRange } from "./dashboardData.js";
 import KpiCard from "./KpiCard.jsx";
 import { useDashboardOverview } from "./useDashboardOverview.js";
 
 const CAUSE_LIMIT = 4; // causes shown; the rest are added up as "Other"
 const GRID_COLUMNS = 3;
 const FULL_BOARD = 6; // grid cells in two full rows of three
-const EGG_MONTHS = 12; // months shown in the egg production chart
+const MONTHS_SHOWN = 12; // months shown in the egg production and money charts
 
 const plural = (count, word, many = `${word}s`) => `${formatNumber(count)} ${count === 1 ? word : many}`;
 const sumAmounts = (records) => records.reduce((sum, record) => sum + (Number(record.amount) || 0), 0);
@@ -291,13 +291,13 @@ export default function DashboardPage() {
     ),
   ].filter(Boolean);
 
-  // ----- Charts: always the last 30 days -----
+  // ----- Deaths by cause: the last 30 days -----
   const period = "30d";
   const range = periodRange(period, date);
   const phrase = TREND_PERIODS[period].phrase;
   // Egg production is shown by month over the last 12 months.
-  const eggPoints = useMemo(() => monthlyEggSeries(date, eggRecords, EGG_MONTHS), [date, eggRecords]);
-  const eggPeriod = eggTotals(eggRecords, { from: monthsBackStart(date, EGG_MONTHS), to: date });
+  const eggPoints = useMemo(() => monthlyEggSeries(date, eggRecords, MONTHS_SHOWN), [date, eggRecords]);
+  const eggPeriod = eggTotals(eggRecords, { from: monthsBackStart(date, MONTHS_SHOWN), to: date });
   const causes = useMemo(() => {
     const groups = Object.values(mortality.filter((record) => inRange(record, range)).reduce((all, record) => {
       const label = String(record.cause || "Unspecified").trim() || "Unspecified";
@@ -311,9 +311,11 @@ export default function DashboardPage() {
     return [...groups.slice(0, CAUSE_LIMIT - 1), { label: "Other causes", value: rest }];
   }, [mortality, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const periodDeaths = causes.reduce((total, cause) => total + cause.value, 0);
-  const moneyPoints = useMemo(() => moneySeries(period, date, income, spending), [period, date, income, spending]);
-  const periodIncome = sumAmounts(income.filter((record) => inRange(record, range)));
-  const periodSpending = sumAmounts(spending.filter((record) => inRange(record, range)));
+  // Money is shown by month over the last 12 months, like egg production.
+  const moneyPoints = useMemo(() => monthlyMoneySeries(date, income, spending, MONTHS_SHOWN), [date, income, spending]);
+  const moneyRange = { from: monthsBackStart(date, MONTHS_SHOWN), to: date };
+  const periodIncome = sumAmounts(income.filter((record) => inRange(record, moneyRange)));
+  const periodSpending = sumAmounts(spending.filter((record) => inRange(record, moneyRange)));
   const periodNet = periodIncome - periodSpending;
 
   const exportSnapshot = () => downloadCsv([
@@ -344,7 +346,7 @@ export default function DashboardPage() {
         {data.eggsQuery.isLoading ? (
           <div className="loading-skeleton chart-skeleton" aria-hidden="true" />
         ) : eggPeriod.days ? (
-          <AreaChart data={eggPoints} formatValue={(value) => `${formatNumber(value)} eggs`} caption="Eggs collected each month, last 12 months" valueLabel="Eggs" periodLabel="Month" maxLabels={EGG_MONTHS} integer />
+          <AreaChart data={eggPoints} formatValue={(value) => `${formatNumber(value)} eggs`} caption="Eggs collected each month, last 12 months" valueLabel="Eggs" periodLabel="Month" maxLabels={MONTHS_SHOWN} integer />
         ) : (
           <p className="card-empty-text">No eggs recorded in the last 12 months.</p>
         )}
@@ -369,7 +371,7 @@ export default function DashboardPage() {
       <Card
         className="money-card"
         title="Money"
-        description={periodIncome + periodSpending ? `Last 30 days · ${periodNet < 0 ? "net loss" : "net profit"} Le ${compactNumber(Math.abs(periodNet))}` : `Income and spending in ${phrase}.`}
+        description={periodIncome + periodSpending ? `Last 12 months · ${periodNet < 0 ? "net loss" : "net profit"} Le ${compactNumber(Math.abs(periodNet))}` : "Income and spending each month."}
       >
         {data.incomeQuery.isLoading || data.expenditureQuery.isLoading ? (
           <div className="loading-skeleton chart-skeleton" aria-hidden="true" />
@@ -383,11 +385,12 @@ export default function DashboardPage() {
                 ]}
                 data={moneyPoints}
                 formatValue={formatLeones}
-                caption={`Income and spending, ${phrase}`}
-                periodLabel="Week"
+                caption="Income and spending each month, last 12 months"
+                periodLabel="Month"
+                maxLabels={6}
               />
             ) : (
-              <p className="card-empty-text">No income or spending recorded in {phrase}.</p>
+              <p className="card-empty-text">No income or spending recorded in the last 12 months.</p>
             )}
           </div>
         )}
