@@ -1,11 +1,12 @@
 // Analysis: the farm's figures for any period, laid out like a business
-// report. A filter bar sets the period, bird type and batch and searches the
-// lists; every card below follows it.
-//   1. Six headline totals, each against the period before.
-//   2. A trend chart (any figure, this period against the last), a ring chart
-//      by bird type and the losses by cause.
-//   3. Batch performance, the flock summary and vaccine alerts.
-//   4. Profit by month for a chosen year, recent records and money by category.
+// report. It has no visible page title: it opens with the six totals, then a
+// filter bar that sets the period, bird type and batch, searches the lists and
+// exports the view; every card follows the filters. Below, three tabs of three
+// cards each, sized to the window so the page does not scroll:
+//   Production  a trend chart (any figure, this period against the last), a ring
+//               chart by bird type and batch performance.
+//   Health      losses by cause, vaccine alerts and the flock summary.
+//   Money       profit by month for a chosen year, money by category and recent records.
 // The records come from the server for the chosen period and the one before
 // (GET /api/analysis/records); the filters and search work on them here. The
 // filters are kept in the address, so a view can be bookmarked or shared.
@@ -14,7 +15,7 @@ import {
   ArrowDownToLine, ArrowRight, Bird, CalendarDays, Egg, Feather, HeartPulse, Layers, Percent, Receipt, RotateCcw,
   ShieldCheck, Skull, TrendingDown, TrendingUp, TriangleAlert, Wallet, Wheat,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import Badge from "../../components/Badge.jsx";
@@ -26,7 +27,6 @@ import RankBarChart from "../../components/charts/RankBarChart.jsx";
 import { compactNumber } from "../../components/charts/scale.js";
 import Notice from "../../components/Notice.jsx";
 import SearchInput from "../../components/SearchInput.jsx";
-import PageActions from "../../layout/PageActions.jsx";
 import { batchLabel, formatKg, formatLeones, formatNumber, shortDate, today } from "../../lib/format.js";
 import { colorForBirdType } from "../birds/birdTypes.js";
 import {
@@ -40,11 +40,15 @@ import { useAnalysisRecords } from "./useAnalysisRecords.js";
 const SERIES_COLORS = ["#2f8a57", "#3b82f6", "#f59f00", "#7c4dff", "#e64980"];
 const OTHER_COLOR = "var(--neutral-400)";
 const ICON_TONES = ["green", "blue", "orange", "violet", "pink"];
+const TABS = [
+  { id: "production", label: "Production", icon: Egg },
+  { id: "health", label: "Health", icon: HeartPulse },
+  { id: "money", label: "Money", icon: Wallet },
+];
 const TABLE_ROWS = 5;
 const LIST_ROWS = 5;
 const EMPTY_SPLIT = { current: { eggs: [], deaths: [], feed: [], money: [] }, previous: { eggs: [], deaths: [], feed: [], money: [] } };
 
-const plural = (count, word, many = `${word}s`) => `${formatNumber(count)} ${count === 1 ? word : many}`;
 const money = (value) => `${value < 0 ? "−" : ""}Le ${compactNumber(Math.abs(value))}`;
 
 function formatMetric(unit, value) {
@@ -65,7 +69,50 @@ function downloadCsv(rows, name) {
   URL.revokeObjectURL(url);
 }
 
+// Sizes the page to end just above the bottom of the window, so it does not
+// scroll: the tab's cards take the height left under the totals and filters.
+// Returns null (normal flow) on narrow windows, where the cards stack, and on
+// windows too short to leave the cards a readable height.
+const FIT_MIN_WIDTH = 1201; // narrower, the three cards no longer sit in one row
+const FIT_MIN_PANEL = 300; // the least height the cards may have
+const FIT_BOTTOM_GAP = 20;
+
+function useFitToWindow(panelRef, watch) {
+  const ref = useRef(null);
+  const [fit, setFit] = useState(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const element = ref.current;
+      const panel = panelRef.current;
+      if (!element || !panel || window.innerWidth < FIT_MIN_WIDTH) return setFit(null);
+      const box = element.getBoundingClientRect();
+      const top = box.top + window.scrollY;
+      const frame = element.closest(".app-content-inner");
+      const framePadding = frame ? parseFloat(getComputedStyle(frame).paddingBottom) || 0 : 0;
+      const height = Math.floor(window.innerHeight - top - FIT_BOTTOM_GAP);
+      const aboveCards = panel.getBoundingClientRect().top - box.top;
+      // The negative margin cancels the page frame's bottom padding, leaving FIT_BOTTOM_GAP.
+      return setFit(height - aboveCards >= FIT_MIN_PANEL ? { height, marginBottom: FIT_BOTTOM_GAP - framePadding } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [panelRef, watch]);
+  return [ref, fit];
+}
+
 // ----- Small pieces -----
+
+// A card title with a small icon tile before it and an optional note after it.
+function CardTitle({ icon: Icon, children, note }) {
+  return (
+    <>
+      <span className="card-title-icon" aria-hidden="true"><Icon size={16} /></span>
+      {children}
+      {note && <span className="card-title-note">{note}</span>}
+    </>
+  );
+}
 
 // One headline total: label, total, change against the previous period, icon.
 function MetricCard({ label, icon: Icon, value, unit, suffix, fullValue, change, compare, loading }) {
@@ -154,6 +201,7 @@ export default function AnalysisPage() {
     share: read("share", "birds"),
     sort: read("sort", "alive"),
     moneyKind: read("money", "expenditure"),
+    tab: TABS.some((tab) => tab.id === params.get("tab")) ? params.get("tab") : "production",
     year: Number(read("year", String(currentYear))) || currentYear,
   };
   const setFilter = (changes) => {
@@ -199,6 +247,7 @@ export default function AnalysisPage() {
   const batches = batchRows(scope, split, filters.sort, search);
   const flock = flockSummary(scope, records ?? { feed: [], vaccines: [] });
   const alerts = vaccineAlerts(scope, records ?? { vaccines: [] }, date, search);
+  const overdue = vaccineAlerts(scope, records ?? { vaccines: [] }, date, "").filter((item) => item.status === "overdue").length;
   const profit = monthlyProfit(yearQuery.data, filters.year, date);
   const yearProfit = profit.reduce((total, month) => total + (month.value ?? 0), 0);
   const recent = recentRecords(scope, split, search, LIST_ROWS);
@@ -240,14 +289,34 @@ export default function AnalysisPage() {
     },
   ];
 
+  const panelRef = useRef(null);
+  const [fitRef, fit] = useFitToWindow(panelRef, `${params.toString()}|${loading}`);
+  const tabIndex = TABS.findIndex((tab) => tab.id === filters.tab);
+  const chooseTab = (id) => setFilter({ tab: id === "production" ? "" : id });
+  const onTabKeyDown = (event) => {
+    const moves = { ArrowLeft: -1, ArrowRight: 1, Home: -tabIndex, End: TABS.length - 1 - tabIndex };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    const next = TABS[(tabIndex + moves[event.key] + TABS.length) % TABS.length];
+    chooseTab(next.id);
+    document.getElementById(`analysis-tab-${next.id}`)?.focus();
+  };
+
   return (
-    <div className="analysis">
-      <PageActions>
-        <button className="secondary-button" type="button" onClick={exportView} disabled={!records}>
-          <ArrowDownToLine size={16} aria-hidden="true" />
-          Export
-        </button>
-      </PageActions>
+    <div
+      ref={fitRef}
+      className={`analysis ${fit ? "is-fit" : ""}`.trim()}
+      style={fit ? { height: fit.height, marginBottom: fit.marginBottom } : undefined}
+    >
+      {/* The shared page header is hidden on this page; this keeps a heading for screen readers. */}
+      <header className="page-header visually-hidden">
+        <h1 tabIndex={-1}>Analysis</h1>
+      </header>
+
+      {/* ----- 1. Headline totals ----- */}
+      <section className="metric-row" aria-label="Totals for the period">
+        {metricCards.map(({ key, ...card }) => <MetricCard key={key} {...card} compare={compare} loading={loading} />)}
+      </section>
 
       {/* ----- Filters ----- */}
       <section className="analysis-filters" aria-label="Filters">
@@ -294,6 +363,35 @@ export default function AnalysisPage() {
               <RotateCcw size={14} aria-hidden="true" /> Reset
             </button>
           )}
+          <button className="secondary-button analysis-export" type="button" onClick={exportView} disabled={!records}>
+            <ArrowDownToLine size={16} aria-hidden="true" />
+            Export
+          </button>
+        </div>
+      </section>
+
+      {query.error && <Notice tone="error">{query.error.message}</Notice>}
+
+      {/* ----- Tabs ----- */}
+      <div className="analysis-tabbar">
+        <div className="analysis-tabs" role="tablist" aria-label="Analysis views" onKeyDown={onTabKeyDown}>
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              id={`analysis-tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab.id === filters.tab}
+              aria-controls="analysis-panel"
+              tabIndex={tab.id === filters.tab ? 0 : -1}
+              className="analysis-tab"
+              onClick={() => chooseTab(tab.id)}
+            >
+              <tab.icon size={16} aria-hidden="true" />
+              {tab.label}
+              {tab.id === "health" && overdue > 0 && <span className="analysis-tab-count" title={`${overdue} vaccines overdue`}>{overdue}<span className="visually-hidden"> vaccines overdue</span></span>}
+            </button>
+          ))}
         </div>
         <p className="analysis-filter-summary" aria-live="polite">
           Showing <strong>{describeRange(range)}</strong>
@@ -302,216 +400,226 @@ export default function AnalysisPage() {
           {batchFiltered && <> · money is for the whole farm</>}
           {query.isFetching && !loading && <> · updating…</>}
         </p>
-      </section>
-
-      {query.error && <Notice tone="error">{query.error.message}</Notice>}
-
-      {/* ----- 1. Headline totals ----- */}
-      <section className="metric-row" aria-label="Totals for the period">
-        {metricCards.map(({ key, ...card }) => <MetricCard key={key} {...card} compare={compare} loading={loading} />)}
-      </section>
-
-      {/* ----- 2. Trend, by bird type, losses ----- */}
-      <div className="analysis-row analysis-row-a">
-        <Card
-          title={<>{metric.label} <span className="card-title-note">(by {sizeWord.toLowerCase()})</span></>}
-          actions={<CardSelect label="Figure to show" value={metric.id} options={METRICS} onChange={(value) => setFilter({ metric: value === "eggs" ? "" : value })} />}
-        >
-          {loading ? <div className="loading-skeleton chart-skeleton" aria-hidden="true" /> : (
-            <LineChart
-              labels={trendData.labels}
-              series={[
-                { key: "current", label: "This period", color: SERIES_COLORS[1], values: trendData.current },
-                { key: "previous", label: "Previous period", color: SERIES_COLORS[0], values: trendData.previous },
-              ]}
-              formatValue={(value) => formatMetric(metric.unit, value)}
-              caption={`${metric.label}, ${describeRange(range)}, against the previous period`}
-              periodLabel={sizeWord}
-              integer={metric.unit !== "percent"}
-              maxLabels={trendData.size === "month" ? 12 : 7}
-            />
-          )}
-        </Card>
-
-        <Card
-          title="By bird type"
-          actions={<CardSelect label="Figure by bird type" value={shareMetric.id} options={SHARE_METRICS} onChange={(value) => setFilter({ share: value === "birds" ? "" : value })} />}
-        >
-          {loading ? <CardSkeleton /> : shares.some((item) => item.value > 0) ? (
-            <DonutChart
-              segments={shares}
-              icon={shareMetric.id === "birds" ? Bird : shareMetric.id === "deaths" ? Skull : Wheat}
-              centerLabel={shareMetric.id === "birds" ? "Live birds" : shareMetric.id === "deaths" ? "Deaths" : "Feed needed"}
-              formatValue={(value) => (shareMetric.id === "feed" ? `${formatNumber(value)} kg` : formatNumber(value))}
-              caption={`${shareMetric.label} by bird type`}
-            />
-          ) : <p className="card-empty-text">Nothing to show for this view.</p>}
-        </Card>
-
-        <Card title="Losses summary" description="Deaths by cause in the period">
-          {loading ? <CardSkeleton /> : losses.total ? (
-            <div className="summary-list">
-              <ul>
-                {losses.rows.slice(0, LIST_ROWS).map((row, index) => (
-                  <li key={row.label}>
-                    <span className={`summary-icon tone-${ICON_TONES[index % ICON_TONES.length]}`} aria-hidden="true"><HeartPulse size={16} /></span>
-                    <span className="summary-name">{row.label}</span>
-                    <strong className="summary-value">{formatNumber(row.value)}</strong>
-                    <span className="summary-share">{Math.round((row.value / losses.total) * 100)}%</span>
-                  </li>
-                ))}
-                {!losses.rows.length && <li className="summary-empty">No causes match “{filters.q}”.</li>}
-              </ul>
-              <p className="summary-total"><span>Total deaths</span><strong>{formatNumber(losses.total)}</strong></p>
-            </div>
-          ) : <p className="card-empty-text">No deaths recorded in this period.</p>}
-        </Card>
       </div>
 
-      {/* ----- 3. Batches, flock, vaccine alerts ----- */}
-      <div className="analysis-row analysis-row-b">
-        <Card
-          title="Batch performance"
-          actions={<CardSelect label="Sort batches by" value={filters.sort} options={BATCH_SORTS} onChange={(value) => setFilter({ sort: value === "alive" ? "" : value })} />}
-        >
-          {loading ? <CardSkeleton /> : (
+      {/* ----- The chosen tab: one row of three cards ----- */}
+      <div
+        ref={panelRef}
+        id="analysis-panel"
+        role="tabpanel"
+        aria-labelledby={`analysis-tab-${filters.tab}`}
+        className={`analysis-row analysis-panel is-${filters.tab}`}
+      >
+          {filters.tab === "production" && (
             <>
-              <div className="analysis-table-wrap">
-                <table className="analysis-table is-batches">
-                  <thead>
-                    <tr><th scope="col" className="is-rank">#</th><th scope="col">Batch</th><th scope="col" className="is-number">Live birds</th><th scope="col" className="is-number">Survival</th><th scope="col" className="is-number">Laying</th></tr>
-                  </thead>
-                  <tbody>
-                    {batches.slice(0, TABLE_ROWS).map((batch, index) => (
-                      <tr key={batch.id}>
-                        <td className="analysis-muted is-rank">{index + 1}</td>
-                        <td>
-                          <span className="analysis-batch" title={batch.label}>
-                            <i style={{ background: colorForBirdType(batch.birdType) }} aria-hidden="true" />
-                            <strong>{batch.birdType}</strong>
-                            <span>{batch.ageWeeks} wks</span>
-                          </span>
-                        </td>
-                        <td className="is-number">{formatNumber(batch.alive)}</td>
-                        <td className="is-number">{batch.survival}%</td>
-                        <td className="is-number">{batch.laying === null ? "—" : `${batch.laying}%`}</td>
-                      </tr>
-                    ))}
-                    {!batches.length && <tr><td colSpan={5} className="analysis-table-empty">{search ? `No batches match “${filters.q}”.` : "No active batches in this view."}</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-              {canRead("birds") && <ViewAll to="/birds">View all batches</ViewAll>}
-            </>
-          )}
-        </Card>
-
-        <Card title="Flock summary" description="As of today">
-          {loading ? <CardSkeleton rows={5} /> : (
-            <>
-              <ul className="facts-list">
-                {[
-                  { icon: Layers, tone: "blue", label: "Active batches", value: formatNumber(flock.batches) },
-                  { icon: Bird, tone: "green", label: "Live birds", value: formatNumber(flock.alive) },
-                  { icon: Egg, tone: "violet", label: "Layers present", value: formatNumber(flock.layers) },
-                  { icon: Skull, tone: "orange", label: "Deaths, all time", value: formatNumber(flock.deaths) },
-                  { icon: Wheat, tone: "teal", label: "Feed needed per day", value: formatKg(flock.feedPerDay) },
-                  { icon: ShieldCheck, tone: "pink", label: "Vaccines given", value: flock.vaccinesGiven === null ? "—" : `${flock.vaccinesGiven}%` },
-                ].map((fact) => (
-                  <li key={fact.label}>
-                    <span className={`summary-icon tone-${fact.tone}`} aria-hidden="true"><fact.icon size={16} /></span>
-                    <span className="facts-name">{fact.label}</span>
-                    <strong>{fact.value}</strong>
-                  </li>
-                ))}
-              </ul>
-              {canRead("feeding") && <ViewAll to="/feeding">View feeding plan</ViewAll>}
-            </>
-          )}
-        </Card>
-
-        <Card
-          className="alert-card"
-          title={<><TriangleAlert size={16} aria-hidden="true" /> Vaccine alerts <span className="card-title-note">({plural(alerts.length, "item")})</span></>}
-        >
-          {loading ? <CardSkeleton /> : (
-            <>
-              <div className="analysis-table-wrap">
-                <table className="analysis-table">
-                  <thead><tr><th scope="col">Vaccine and batch</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
-                  <tbody>
-                    {alerts.slice(0, TABLE_ROWS).map((item) => (
-                      <tr key={`${item.batchId}-${item.vaccineId}`}>
-                        <td className="analysis-table-name">
-                          <strong title={item.name}>{item.name}</strong>
-                          <span>{item.batchText}</span>
-                        </td>
-                        <td title={item.ageLabel}>{item.dueDate ? shortDate(item.dueDate) : "Before arrival"}</td>
-                        <td>{item.status === "overdue" ? <Badge tone="danger">Overdue</Badge> : <Badge tone="warning">Due soon</Badge>}</td>
-                      </tr>
-                    ))}
-                    {!alerts.length && <tr><td colSpan={3} className="analysis-table-empty">{search ? `No vaccines match “${filters.q}”.` : "Nothing overdue or due this week."}</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-              {canRead("vaccines") && <ViewAll to="/vaccines">View all vaccines</ViewAll>}
-            </>
-          )}
-        </Card>
-      </div>
-
-      {/* ----- 4. Profit by month, recent records, money by category ----- */}
-      <div className="analysis-row analysis-row-c">
-        <Card
-          title="Monthly profit trend"
-          description={`${yearProfit < 0 ? "Net loss" : "Net profit"} ${money(Math.abs(yearProfit))} in ${filters.year}`}
-          actions={<CardSelect label="Year" value={String(filters.year)} options={years.map((year) => ({ id: String(year), label: year === currentYear ? "This year" : String(year) }))} onChange={(value) => setFilter({ year: Number(value) === currentYear ? "" : value })} />}
-        >
-          {yearQuery.isLoading ? <div className="loading-skeleton chart-skeleton" aria-hidden="true" /> : (
-            <ProfitColumnChart data={profit} formatValue={(value) => money(value)} caption={`Profit each month in ${filters.year}`} periodLabel="Month" />
-          )}
-        </Card>
-
-        <Card title="Recent records" description="Newest first, in the period">
-          {loading ? <CardSkeleton rows={5} /> : recent.length ? (
-            <ul className="recent-list">
-              {recent.map((item, index) => {
-                const look = RECENT_ICONS[item.kind];
-                return (
-                  <li key={`${item.kind}-${item.date}-${index}`}>
-                    <span className={`summary-icon tone-${look.tone}`} aria-hidden="true"><look.icon size={16} /></span>
-                    <span className="recent-text">
-                      <strong>{item.title}</strong>
-                      <span>{item.detail} · {shortDate(item.date)}</span>
-                    </span>
-                    <span className={`recent-value ${item.kind === "expenditure" ? "is-out" : item.kind === "income" ? "is-in" : ""}`.trim()}>
-                      {item.amount !== undefined ? `${item.kind === "expenditure" ? "−" : "+"}${formatLeones(item.amount)}` : item.value}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : <p className="card-empty-text">{search ? `No records match “${filters.q}”.` : "No records in this period."}</p>}
-        </Card>
-
-        <Card
-          title={filters.moneyKind === "income" ? "Income by category" : "Spending by category"}
-          description="In the period, for the whole farm"
-          actions={<CardSelect label="Money to show" value={filters.moneyKind} options={[{ id: "expenditure", label: "Spending" }, { id: "income", label: "Income" }]} onChange={(value) => setFilter({ money: value === "expenditure" ? "" : value })} />}
-        >
-          {loading ? <CardSkeleton /> : categoryBars.length ? (
-            <>
-              <RankBarChart
-                bars={categoryBars}
-                formatValue={(value) => formatLeones(value)}
-                caption={`${filters.moneyKind === "income" ? "Income" : "Spending"} by category, ${describeRange(range)}`}
-              />
-              {canRead(filters.moneyKind === "income" ? "income" : "expenditure") && (
-                <ViewAll to={filters.moneyKind === "income" ? "/income" : "/expenditure"}>View all {filters.moneyKind === "income" ? "income" : "spending"}</ViewAll>
+            <Card
+              title={<CardTitle icon={TrendingUp}>{metric.label}</CardTitle>}
+              description={`By ${sizeWord.toLowerCase()}, against the previous period`}
+              actions={<CardSelect label="Figure to show" value={metric.id} options={METRICS} onChange={(value) => setFilter({ metric: value === "eggs" ? "" : value })} />}
+            >
+              {loading ? <div className="loading-skeleton chart-skeleton" aria-hidden="true" /> : (
+                <LineChart
+                  labels={trendData.labels}
+                  series={[
+                    { key: "current", label: "This period", color: SERIES_COLORS[1], values: trendData.current },
+                    { key: "previous", label: "Previous period", color: SERIES_COLORS[0], values: trendData.previous },
+                  ]}
+                  formatValue={(value) => formatMetric(metric.unit, value)}
+                  caption={`${metric.label}, ${describeRange(range)}, against the previous period`}
+                  periodLabel={sizeWord}
+                  integer={metric.unit !== "percent"}
+                  maxLabels={trendData.size === "month" ? 12 : 7}
+                />
               )}
+            </Card>
+
+            <Card
+              title={<CardTitle icon={Feather}>By bird type</CardTitle>}
+              actions={<CardSelect label="Figure by bird type" value={shareMetric.id} options={SHARE_METRICS} onChange={(value) => setFilter({ share: value === "birds" ? "" : value })} />}
+            >
+              {loading ? <CardSkeleton /> : shares.some((item) => item.value > 0) ? (
+                <DonutChart
+                  segments={shares}
+                  icon={shareMetric.id === "birds" ? Bird : shareMetric.id === "deaths" ? Skull : Wheat}
+                  centerLabel={shareMetric.id === "birds" ? "Live birds" : shareMetric.id === "deaths" ? "Deaths" : "Feed needed"}
+                  formatValue={(value) => (shareMetric.id === "feed" ? `${formatNumber(value)} kg` : formatNumber(value))}
+                  caption={`${shareMetric.label} by bird type`}
+                />
+              ) : <p className="card-empty-text">Nothing to show for this view.</p>}
+            </Card>
+
+            <Card
+              title={<CardTitle icon={Layers}>Batch performance</CardTitle>}
+              actions={<CardSelect label="Sort batches by" value={filters.sort} options={BATCH_SORTS} onChange={(value) => setFilter({ sort: value === "alive" ? "" : value })} />}
+            >
+              {loading ? <CardSkeleton /> : (
+                <>
+                  <div className="analysis-table-wrap">
+                    <table className="analysis-table is-batches">
+                      <thead>
+                        <tr><th scope="col" className="is-rank">#</th><th scope="col">Batch</th><th scope="col" className="is-number">Live birds</th><th scope="col" className="is-number">Survival</th><th scope="col" className="is-number">Laying</th></tr>
+                      </thead>
+                      <tbody>
+                        {batches.slice(0, TABLE_ROWS).map((batch, index) => (
+                          <tr key={batch.id}>
+                            <td className="analysis-muted is-rank">{index + 1}</td>
+                            <td>
+                              <span className="analysis-batch" title={batch.label}>
+                                <i style={{ background: colorForBirdType(batch.birdType) }} aria-hidden="true" />
+                                <strong>{batch.birdType}</strong>
+                                <span>{batch.ageWeeks} wks</span>
+                              </span>
+                            </td>
+                            <td className="is-number">{formatNumber(batch.alive)}</td>
+                            <td className="is-number">
+                              <span className="mini-meter" aria-hidden="true"><i style={{ width: `${batch.survival}%` }} /></span>
+                              {batch.survival}%
+                            </td>
+                            <td className="is-number">{batch.laying === null ? "—" : `${batch.laying}%`}</td>
+                          </tr>
+                        ))}
+                        {!batches.length && <tr><td colSpan={5} className="analysis-table-empty">{search ? `No batches match “${filters.q}”.` : "No active batches in this view."}</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                  {canRead("birds") && <ViewAll to="/birds">View all batches</ViewAll>}
+                </>
+              )}
+            </Card>
             </>
-          ) : <p className="card-empty-text">{search ? `No categories match “${filters.q}”.` : `No ${filters.moneyKind === "income" ? "income" : "spending"} recorded in this period.`}</p>}
-        </Card>
+          )}
+          {filters.tab === "health" && (
+            <>
+            <Card title={<CardTitle icon={HeartPulse}>Losses summary</CardTitle>} description="Deaths by cause in the period">
+              {loading ? <CardSkeleton /> : losses.total ? (
+                <div className="summary-list">
+                  <ul>
+                    {losses.rows.slice(0, LIST_ROWS).map((row, index) => {
+                      const share = Math.round((row.value / losses.total) * 100);
+                      return (
+                        <li key={row.label}>
+                          <span className={`summary-icon tone-${ICON_TONES[index % ICON_TONES.length]}`} aria-hidden="true"><HeartPulse size={16} /></span>
+                          <span className="summary-name">{row.label}</span>
+                          <strong className="summary-value">{formatNumber(row.value)}</strong>
+                          <span className="summary-share">{share}%</span>
+                          <span className="summary-bar" aria-hidden="true"><i style={{ width: `${Math.max(share, 2)}%` }} /></span>
+                        </li>
+                      );
+                    })}
+                    {!losses.rows.length && <li className="summary-empty">No causes match “{filters.q}”.</li>}
+                  </ul>
+                  <p className="summary-total"><span>Total deaths</span><strong>{formatNumber(losses.total)}</strong></p>
+                </div>
+              ) : <p className="card-empty-text">No deaths recorded in this period.</p>}
+            </Card>
+
+            <Card
+              title={<CardTitle icon={TriangleAlert} note={`${formatNumber(alerts.length)} ${alerts.length === 1 ? "item" : "items"}`}>Vaccine alerts</CardTitle>}
+            >
+              {loading ? <CardSkeleton /> : (
+                <>
+                  <div className="analysis-table-wrap">
+                    <table className="analysis-table">
+                      <thead><tr><th scope="col">Vaccine and batch</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+                      <tbody>
+                        {alerts.slice(0, TABLE_ROWS).map((item) => (
+                          <tr key={`${item.batchId}-${item.vaccineId}`}>
+                            <td className="analysis-table-name">
+                              <strong title={item.name}>{item.name}</strong>
+                              <span>{item.batchText}</span>
+                            </td>
+                            <td title={item.ageLabel}>{item.dueDate ? shortDate(item.dueDate) : "Before arrival"}</td>
+                            <td>{item.status === "overdue" ? <Badge tone="danger">Overdue</Badge> : <Badge tone="warning">Due soon</Badge>}</td>
+                          </tr>
+                        ))}
+                        {!alerts.length && <tr><td colSpan={3} className="analysis-table-empty">{search ? `No vaccines match “${filters.q}”.` : "Nothing overdue or due this week."}</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                  {canRead("vaccines") && <ViewAll to="/vaccines">View all vaccines</ViewAll>}
+                </>
+              )}
+            </Card>
+
+            <Card title={<CardTitle icon={Bird}>Flock summary</CardTitle>} description="As of today">
+              {loading ? <CardSkeleton rows={3} /> : (
+                <>
+                  <ul className="facts-grid">
+                    {[
+                      { icon: Layers, tone: "blue", label: "Active batches", value: formatNumber(flock.batches) },
+                      { icon: Bird, tone: "green", label: "Live birds", value: formatNumber(flock.alive) },
+                      { icon: Egg, tone: "violet", label: "Layers present", value: formatNumber(flock.layers) },
+                      { icon: Skull, tone: "orange", label: "Deaths, all time", value: formatNumber(flock.deaths) },
+                      { icon: Wheat, tone: "teal", label: "Feed per day", value: formatKg(flock.feedPerDay) },
+                      { icon: ShieldCheck, tone: "pink", label: "Vaccines given", value: flock.vaccinesGiven === null ? "—" : `${flock.vaccinesGiven}%` },
+                    ].map((fact) => (
+                      <li key={fact.label} className="fact-tile">
+                        <span className={`summary-icon tone-${fact.tone}`} aria-hidden="true"><fact.icon size={16} /></span>
+                        <strong>{fact.value}</strong>
+                        <span>{fact.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {canRead("feeding") && <ViewAll to="/feeding">View feeding plan</ViewAll>}
+                </>
+              )}
+            </Card>
+            </>
+          )}
+          {filters.tab === "money" && (
+            <>
+            <Card
+              title={<CardTitle icon={TrendingUp}>Monthly profit trend</CardTitle>}
+              description={`${yearProfit < 0 ? "Net loss" : "Net profit"} ${money(Math.abs(yearProfit))} in ${filters.year}`}
+              actions={<CardSelect label="Year" value={String(filters.year)} options={years.map((year) => ({ id: String(year), label: year === currentYear ? "This year" : String(year) }))} onChange={(value) => setFilter({ year: Number(value) === currentYear ? "" : value })} />}
+            >
+              {yearQuery.isLoading ? <div className="loading-skeleton chart-skeleton" aria-hidden="true" /> : (
+                <ProfitColumnChart data={profit} formatValue={(value) => money(value)} caption={`Profit each month in ${filters.year}`} periodLabel="Month" />
+              )}
+            </Card>
+
+            <Card
+              title={<CardTitle icon={Receipt}>{filters.moneyKind === "income" ? "Income by category" : "Spending by category"}</CardTitle>}
+              description="In the period, for the whole farm"
+              actions={<CardSelect label="Money to show" value={filters.moneyKind} options={[{ id: "expenditure", label: "Spending" }, { id: "income", label: "Income" }]} onChange={(value) => setFilter({ money: value === "expenditure" ? "" : value })} />}
+            >
+              {loading ? <CardSkeleton /> : categoryBars.length ? (
+                <>
+                  <RankBarChart
+                    bars={categoryBars}
+                    formatValue={(value) => formatLeones(value)}
+                    caption={`${filters.moneyKind === "income" ? "Income" : "Spending"} by category, ${describeRange(range)}`}
+                  />
+                  {canRead(filters.moneyKind === "income" ? "income" : "expenditure") && (
+                    <ViewAll to={filters.moneyKind === "income" ? "/income" : "/expenditure"}>View all {filters.moneyKind === "income" ? "income" : "spending"}</ViewAll>
+                  )}
+                </>
+              ) : <p className="card-empty-text">{search ? `No categories match “${filters.q}”.` : `No ${filters.moneyKind === "income" ? "income" : "spending"} recorded in this period.`}</p>}
+            </Card>
+
+            <Card title={<CardTitle icon={CalendarDays}>Recent records</CardTitle>} description="Newest first, in the period">
+              {loading ? <CardSkeleton rows={5} /> : recent.length ? (
+                <ul className="recent-list">
+                  {recent.map((item, index) => {
+                    const look = RECENT_ICONS[item.kind];
+                    return (
+                      <li key={`${item.kind}-${item.date}-${index}`}>
+                        <span className={`summary-icon tone-${look.tone}`} aria-hidden="true"><look.icon size={16} /></span>
+                        <span className="recent-text">
+                          <strong>{item.title}</strong>
+                          <span>{item.detail} · {shortDate(item.date)}</span>
+                        </span>
+                        <span className={`recent-value ${item.kind === "expenditure" ? "is-out" : item.kind === "income" ? "is-in" : ""}`.trim()}>
+                          {item.amount !== undefined ? `${item.kind === "expenditure" ? "−" : "+"}${formatLeones(item.amount)}` : item.value}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <p className="card-empty-text">{search ? `No records match “${filters.q}”.` : "No records in this period."}</p>}
+            </Card>
+            </>
+          )}
       </div>
     </div>
   );

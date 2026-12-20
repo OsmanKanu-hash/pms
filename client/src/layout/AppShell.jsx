@@ -8,9 +8,9 @@ import Sidebar from "./Sidebar.jsx";
 import Topbar from "./Topbar.jsx";
 import { brand, pageForPath } from "../lib/navigation.js";
 
-// Pages that draw their own header instead of the shared one. None at present:
-// the dashboard uses the shared header with a greeting as its title.
-const pagesWithOwnHeader = new Set();
+// Pages that draw their own header instead of the shared one. Analysis starts
+// straight with its totals, so its heading is for screen readers only.
+const pagesWithOwnHeader = new Set(["/analysis"]);
 
 export default function AppShell() {
   const { pathname } = useLocation();

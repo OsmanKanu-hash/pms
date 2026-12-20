@@ -460,26 +460,37 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .analysis .card::before { position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--brand-600), var(--brand-300)); content: ""; }
 .analysis .card-header { margin-bottom: var(--space-4); }
 .analysis .card-header-text { flex-basis: 120px; }
-.analysis .card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+.analysis .card-title { display: flex; align-items: center; gap: 0 var(--space-2); }
+.card-title-icon { display: grid; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; border-radius: var(--radius-md); background: linear-gradient(140deg, var(--brand-50), var(--brand-100)); box-shadow: inset 0 0 0 1px rgba(47, 138, 87, .12); color: var(--brand-700); }
 .card-title-note { color: var(--fg-muted); font-size: var(--font-size-sm); font-weight: var(--weight-regular, 400); }
-.card-select select { width: auto; min-height: 32px; padding: 4px 30px 4px 10px; border-radius: var(--radius-md); font-size: var(--font-size-sm); }
+.card-select select { width: auto; min-height: 32px; padding: 4px 30px 4px 12px; border-color: var(--border-color); border-radius: 999px; background-color: var(--neutral-50, #f7f8f7); box-shadow: none; color: var(--fg-secondary); font-size: var(--font-size-sm); font-weight: var(--weight-medium); }
+.card-select select:hover:not(:focus) { border-color: var(--brand-300); background-color: var(--brand-50); }
 .view-all-link { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--space-1); margin-top: auto; padding-top: var(--space-3); color: var(--brand-700); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .view-all-link:hover { color: var(--brand-900); text-decoration: underline; }
 .chart-skeleton { display: block; height: 240px; }
 
 /* Filter bar */
 .analysis-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-color-subtle); border-radius: var(--radius-xl); background: var(--surface-card); box-shadow: 0 1px 3px rgba(23, 27, 24, .05); }
-.analysis-filters .search-input { flex: 1 1 260px; max-width: 400px; }
+.analysis-filters .search-input { flex: 1 1 200px; max-width: 400px; }
 .analysis-filters .search-input input { border-radius: 999px; }
 .analysis-filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
 .filter-pill { position: relative; display: flex; align-items: center; }
 .filter-pill > svg { position: absolute; left: 12px; color: var(--brand-700); pointer-events: none; }
-.filter-pill select { width: auto; max-width: 240px; padding-left: 36px; border-radius: 999px; font-size: var(--font-size-sm); }
+.filter-pill select { width: auto; max-width: 200px; padding-left: 36px; border-radius: 999px; font-size: var(--font-size-sm); }
 .filter-dates { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-muted); }
 .filter-dates input { width: auto; border-radius: 999px; font-size: var(--font-size-sm); }
 .filter-reset { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-height); padding: 0 var(--space-3); border: 0; border-radius: 999px; background: transparent; color: var(--fg-muted); font-size: var(--font-size-sm); font-weight: var(--weight-medium); cursor: pointer; }
 .filter-reset:hover { background: var(--surface-hover); color: var(--fg-default); }
-.analysis-filter-summary { flex: 1 1 100%; margin: 0; color: var(--fg-muted); font-size: var(--font-size-xs); }
+.analysis-export { border-radius: 999px; }
+/* Tab bar: the three views on the left, what is being shown on the right. */
+.analysis-tabbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.analysis-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border-color-subtle); border-radius: 999px; background: var(--surface-card); box-shadow: 0 1px 3px rgba(23, 27, 24, .05); }
+.analysis-tab { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-4); border: 0; border-radius: 999px; background: transparent; color: var(--fg-muted); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.analysis-tab:hover { background: var(--brand-50); color: var(--brand-800, var(--brand-700)); }
+.analysis-tab[aria-selected="true"] { background: linear-gradient(135deg, #23784b 0%, var(--brand-700) 55%, var(--brand-900) 100%); box-shadow: 0 6px 14px -8px rgba(19, 59, 39, .7); color: #fff; }
+.analysis-tab:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.analysis-tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red-500); color: #fff; font-size: 11px; font-weight: var(--weight-bold); line-height: 1; }
+.analysis-filter-summary { margin: 0; color: var(--fg-muted); font-size: var(--font-size-xs); }
 .analysis-filter-summary strong { color: var(--fg-secondary); font-weight: var(--weight-semibold); }
 
 /* Six totals in the dashboard top-card style: deep green with a sheen and faint rings. */
@@ -514,9 +525,9 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 
 /* Rows of cards */
 .analysis-row { display: grid; gap: var(--space-4); align-items: stretch; }
-.analysis-row-a { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr); }
-.analysis-row-b { grid-template-columns: minmax(0, 1.25fr) minmax(0, .95fr) minmax(0, 1.25fr); }
-.analysis-row-c { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); }
+.analysis-panel.is-production { grid-template-columns: minmax(0, 1.4fr) minmax(0, .95fr) minmax(0, 1.35fr); }
+.analysis-panel.is-health { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+.analysis-panel.is-money { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1fr); }
 
 /* Small icon tiles used in the lists */
 .summary-icon { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: var(--radius-md); }
@@ -529,8 +540,12 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 
 /* Losses summary */
 .summary-list { display: flex; flex: 1 1 auto; flex-direction: column; }
-.summary-list ul, .facts-list, .recent-list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.summary-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 3.2em; align-items: center; gap: var(--space-3); padding: 6px 0; }
+.summary-list ul, .recent-list { display: grid; align-content: start; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.summary-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 3.2em; align-items: center; gap: 4px var(--space-3); padding: 6px 0; }
+.summary-list li > .summary-icon { grid-row: 1 / span 2; }
+/* A thin bar under each cause: its share of all deaths. */
+.summary-bar { grid-column: 2 / -1; height: 5px; overflow: hidden; border-radius: 999px; background: var(--neutral-100); }
+.summary-bar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-400, #4fa574), var(--brand-600)); }
 .summary-name, .facts-name { overflow: hidden; color: var(--fg-secondary); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
 .summary-value { color: var(--fg-default); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
 .summary-share { color: var(--fg-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; text-align: right; }
@@ -538,17 +553,27 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .summary-total { display: flex; justify-content: space-between; margin: auto 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border-color-subtle); color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); }
 
 /* Flock summary */
-.facts-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 5px 0; }
-.facts-list strong { color: var(--fg-default); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.facts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.fact-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 0 var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-color-subtle); border-radius: var(--radius-lg); background: rgba(255, 255, 255, .7); }
+.fact-tile > .summary-icon { grid-row: 1 / span 2; align-self: center; }
+.fact-tile strong { overflow: hidden; color: var(--fg-default); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.fact-tile span:not(.summary-icon) { color: var(--fg-muted); font-size: var(--font-size-xs); line-height: 1.25; }
 
 /* Tables (batches, vaccine alerts) */
 .analysis-table-wrap { overflow-x: auto; }
 .analysis-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
-.analysis-table th { padding: 0 var(--space-2) var(--space-2); border-bottom: 1px solid var(--border-color); color: var(--fg-muted); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); text-align: left; white-space: nowrap; }
-.analysis-table td { padding: 9px var(--space-2); border-bottom: 1px solid var(--border-color-subtle); color: var(--fg-secondary); white-space: nowrap; }
+.analysis-table th { padding: var(--space-2); border-bottom: 1px solid var(--border-color); background: rgba(47, 138, 87, .06); color: var(--fg-muted); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); text-align: left; white-space: nowrap; }
+.analysis-table td { padding: 7px var(--space-2); border-bottom: 1px solid var(--border-color-subtle); color: var(--fg-secondary); white-space: nowrap; }
 .analysis-table tbody tr:last-child td { border-bottom: 0; }
-.analysis-table th:first-child, .analysis-table td:first-child { padding-left: 0; }
-.analysis-table th:last-child, .analysis-table td:last-child { padding-right: 0; }
+.analysis-table th:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.analysis-table th:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.analysis-table thead th { border-bottom: 0; }
+.analysis-table tbody tr { transition: background var(--duration-fast) var(--ease-standard); }
+.analysis-table tbody tr:hover { background: rgba(47, 138, 87, .05); }
+.analysis-table thead th { position: sticky; top: 0; z-index: 1; background: #eef5f0; }
+/* Survival as a small bar beside the percentage. */
+.mini-meter { display: inline-block; width: 32px; height: 5px; margin-right: var(--space-2); overflow: hidden; border-radius: 999px; background: var(--neutral-100); vertical-align: middle; }
+.mini-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--brand-500); }
 .analysis-table .is-number { font-variant-numeric: tabular-nums; text-align: right; }
 .analysis-table td.analysis-table-name { width: 100%; max-width: 0; }
 .analysis-table-name strong, .analysis-table-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -561,15 +586,10 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .analysis-batch strong { color: var(--fg-default); font-weight: var(--weight-medium); }
 .analysis-batch span { color: var(--fg-muted); font-size: var(--font-size-xs); }
 
-/* Vaccine alerts: a soft red card */
-.analysis .alert-card { border-color: var(--red-100); background: linear-gradient(170deg, var(--red-50) 0%, var(--surface-card) 70%); }
-.analysis .alert-card::before { background: linear-gradient(90deg, var(--red-500), var(--red-100)); }
-.analysis .alert-card .card-title { color: var(--red-700); }
-.analysis .alert-card .card-title-note { color: var(--fg-muted); }
-.analysis .alert-card .analysis-table th { border-bottom-color: var(--red-100); }
-
 /* Recent records */
-.recent-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 5px 0; }
+.analysis .recent-list { margin: 0 calc(-1 * var(--space-2)); padding: 0; }
+.recent-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 6px var(--space-2); border-radius: var(--radius-md); transition: background var(--duration-fast) var(--ease-standard); }
+.recent-list li:hover { background: rgba(47, 138, 87, .05); }
 .recent-text { display: grid; min-width: 0; }
 .recent-text strong, .recent-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-text strong { color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-medium); }
@@ -632,15 +652,66 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .rank-chart-bar { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
 .rank-chart-value { color: var(--fg-default); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; font-weight: var(--weight-semibold); white-space: nowrap; }
 
-@media (max-width: 1400px) {
+@media (max-width: 1200px) {
   .metric-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* Laptops: the six totals stay in one row, a little smaller. */
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .metric-card { padding: var(--space-3); }
+  .metric-card-value { font-size: var(--font-size-xl); }
+  .metric-card-icon { top: var(--space-3); right: var(--space-3); width: 34px; height: 34px; border-radius: var(--radius-md); }
+  .metric-card-icon svg { width: 20px; height: 20px; }
+  .metric-card-label, .metric-card-value { padding-right: 40px; }
+}
+@media (min-width: 1201px) and (max-width: 1300px) {
+  .metric-card-icon { display: none; }
+  .metric-card-label, .metric-card-value { padding-right: 0; }
+  .metric-card-change { font-size: 11px; }
+  .analysis-table th, .analysis-table td { padding-inline: 6px; }
+}
+/* Laptops: the batch table drops the survival bar and the rank number, and the
+   flock tiles get a smaller figure, so nothing has to scroll sideways. */
+@media (max-width: 1400px) {
+  .mini-meter { display: none; }
+  .analysis-table.is-batches .is-rank { display: none; }
+  .fact-tile { padding: var(--space-2); }
+  .fact-tile strong { font-size: var(--font-size-base); }
+  .fact-tile > .summary-icon { width: 28px; height: 28px; }
+}
+/* Window-sized (see useFitToWindow in AnalysisPage.jsx): the tab's cards take the
+   height left under the totals, filters and tabs, and each card's content
+   stretches to fill it. Charts grow with the card; a list that does not fit
+   scrolls inside its card. */
+.analysis.is-fit { display: flex; flex-direction: column; }
+.analysis.is-fit > * { flex: 0 0 auto; }
+.analysis.is-fit > .analysis-panel { flex: 1 1 0; min-height: 0; }
+.analysis.is-fit .analysis-panel > .card { min-height: 0; }
+.analysis.is-fit .card > :not(.card-header):not(.view-all-link) { flex: 1 1 auto; min-height: 0; }
+.analysis.is-fit .chart-skeleton { height: 100%; }
+.analysis.is-fit .line-chart, .analysis.is-fit .profit-chart { display: flex; flex-direction: column; }
+.analysis.is-fit .line-chart-plot, .analysis.is-fit .profit-chart-plot { flex: 1 1 auto; height: auto; min-height: 80px; }
+.analysis.is-fit .donut-chart { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.analysis.is-fit .donut-chart-ring { flex: 0 1 250px; width: auto; height: auto; max-width: 100%; min-height: 96px; }
+.analysis.is-fit .donut-chart-legend { flex: 0 0 auto; }
+.analysis.is-fit .analysis-table-wrap, .analysis.is-fit .recent-list, .analysis.is-fit .summary-list ul, .analysis.is-fit .facts-grid { overflow-y: auto; scrollbar-width: thin; }
+.analysis.is-fit .summary-list ul { flex: 1 1 auto; min-height: 0; }
+.analysis.is-fit .rank-chart { overflow-y: auto; scrollbar-width: thin; align-content: start; }
+.analysis.is-fit .rank-chart-rows { gap: var(--space-2); }
+.analysis.is-fit .recent-list { overflow-x: hidden; }
+@media (max-width: 1400px), (max-height: 760px) {
+  .analysis.is-fit { gap: var(--space-3); }
+  .analysis.is-fit .card { padding: var(--space-4); }
+  .analysis.is-fit .card-header { margin-bottom: var(--space-3); }
+}
+
 @media (max-width: 1200px) {
-  .analysis-row-a, .analysis-row-b, .analysis-row-c { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-panel.is-production, .analysis-panel.is-health, .analysis-panel.is-money { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .analysis-row > .card:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .analysis-row-a, .analysis-row-b, .analysis-row-c { grid-template-columns: minmax(0, 1fr); }
+  .analysis-panel.is-production, .analysis-panel.is-health, .analysis-panel.is-money { grid-template-columns: minmax(0, 1fr); }
+  .analysis-tabs { display: flex; width: 100%; }
+  .analysis-tab { flex: 1 1 0; justify-content: center; padding: 0 var(--space-2); }
   .metric-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .analysis-filter-group { margin-left: 0; }
   .analysis-filters .search-input { max-width: none; }
