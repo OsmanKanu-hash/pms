@@ -57,7 +57,7 @@
 /* Headline totals: one family of deep green cards. Lit softly from the top
    left and deepening to the bottom right, with a sheen across the top, a thin
    highlight on the top edge and faint rings at the right, like a studio render. */
-.kpi-row { display: flex; flex-wrap: wrap; gap: var(--space-4); flex: 0 0 auto; }
+.kpi-row { display: flex; flex-wrap: wrap; gap: var(--space-3); flex: 0 0 auto; }
 .kpi-card {
   position: relative; isolation: isolate; overflow: hidden;
   display: grid; align-content: start; gap: var(--space-3);
@@ -81,7 +81,7 @@
 .kpi-card-icon { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: var(--radius-lg); background: linear-gradient(140deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .07)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 6px 14px -6px rgba(0, 0, 0, .4); color: #fff; }
 .kpi-card-label { min-width: 0; color: #e3f3e8; font-size: var(--font-size-sm); font-weight: var(--weight-medium); line-height: var(--leading-snug); }
 .kpi-card-value { display: flex; align-items: baseline; gap: var(--space-1); color: #fff; font-size: var(--font-size-2xl); font-weight: var(--weight-bold); line-height: var(--leading-tight); letter-spacing: -0.02em; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
-.kpi-card-value.is-text { font-size: var(--font-size-lg); font-weight: var(--weight-semibold); }
+.kpi-card-value.is-text, .dashboard .kpi-card .kpi-card-value.is-text { display: block; overflow: hidden; font-size: var(--font-size-md); font-weight: var(--weight-semibold); letter-spacing: -0.01em; text-overflow: ellipsis; }
 .kpi-card-unit { color: var(--brand-200); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); letter-spacing: 0; }
 .kpi-card-skeleton { display: block; width: 60%; height: 28px; background: rgba(255, 255, 255, .16); }
 
@@ -124,6 +124,49 @@
 @container (max-height: 200px) { .attention-card .attention-text > span { display: none; } }
 
 /* Needs attention, compact inside its card (the bell's panel keeps the roomy list). */
+/* Flock by batch: one row per active batch. The dot and the survival meter wear
+   the colour of the bird type; the figures stay in the text colours. */
+.flock-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.flock-row { display: grid; gap: 6px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-color-subtle); }
+.flock-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.flock-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.flock-row-foot { display: flex; align-items: center; gap: var(--space-3); min-width: 0; color: var(--fg-muted); font-size: var(--font-size-xs); white-space: nowrap; }
+.flock-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; white-space: nowrap; }
+.flock-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--flock-color); }
+.flock-name strong { color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); }
+.flock-age { overflow: hidden; color: var(--fg-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; }
+.flock-count { flex: none; color: var(--fg-muted); font-size: var(--font-size-xs); white-space: nowrap; }
+.flock-count strong { color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.flock-meter { display: block; flex: 1 1 40px; min-width: 32px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--neutral-100); }
+.flock-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--flock-color); }
+.flock-age strong, .flock-laying-below strong { color: var(--fg-default); font-weight: var(--weight-semibold); }
+/* The laying rate sits beside the age; on narrow cards it moves down, where the meter was. */
+.flock-laying-below { display: none; }
+/* A fixed width keeps every meter the same length, so the rows compare. */
+.flock-rates { flex: none; min-width: 7.5em; font-variant-numeric: tabular-nums; text-align: right; }
+/* On short windows the rows close up so three batches still fit; on narrow
+   cards the meter steps aside (the survival % beside it says the same). */
+.dashboard.is-fit .flock-card .card-scroll { container-type: size; }
+@container (max-height: 215px) {
+  .flock-list { gap: 6px; }
+  .flock-row { gap: 4px; padding-bottom: 6px; }
+}
+@container (max-height: 170px) {
+  .flock-list { gap: 6px; }
+  .flock-row { gap: 2px; padding-bottom: 6px; }
+}
+@container (max-height: 145px) {
+  .flock-row { padding-bottom: 0; border-bottom: 0; }
+}
+@container (max-width: 300px) {
+  .flock-count-unit { display: none; }
+  .flock-row-head { gap: var(--space-2); }
+}
+@container (max-width: 250px) {
+  .flock-meter, .flock-laying { display: none; }
+  .flock-laying-below { display: block; flex: 1 1 auto; }
+  .flock-rates { margin-left: auto; }
+}
 .attention-card .attention-list { gap: var(--space-2); }
 .attention-card .attention-item { padding: var(--space-2) var(--space-3); background: rgba(255, 255, 255, .7); }
 .attention-card .attention-item.tone-danger { background: var(--danger-bg); }
@@ -228,21 +271,36 @@
   .kpi-card-icon { width: 32px; height: 32px; border-radius: var(--radius-md); }
   .kpi-card-label { font-size: var(--font-size-xs); }
   .kpi-card-value { font-size: var(--font-size-xl); }
+  .dashboard .kpi-card .kpi-card-value.is-text { font-size: var(--font-size-sm); }
 }
 
-/* Short laptop windows (most 13–15" screens once the browser bar is counted):
-   tighter spacing, and each total puts its icon beside the label and number. */
-@media (min-width: 1151px) and (max-height: 820px) {
-  .app-content-inner:has(> .page-panel > .dashboard.is-fit) { padding-top: var(--space-5); }
-  .app-content-inner:has(> .page-panel > .dashboard.is-fit) > .page-header { margin-bottom: var(--space-4); }
-  .dashboard.is-fit { gap: var(--space-4); }
-  .dashboard.is-fit .board-grid { gap: var(--space-4); }
-  .dashboard.is-fit .kpi-card { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); }
+/* Short windows wide enough for it: each total puts its icon beside the label and
+   number. Narrower cards keep the icon above, so the number has the full width. */
+@media (min-width: 1301px) and (max-height: 820px) {
+  .dashboard.is-fit .kpi-card { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px var(--space-3); }
   .dashboard.is-fit .kpi-card-head { display: contents; }
   .dashboard.is-fit .kpi-card-icon { grid-row: 1 / span 2; }
   .dashboard.is-fit .kpi-card-label { align-self: end; }
   .dashboard.is-fit .kpi-card-value, .dashboard.is-fit .kpi-card-skeleton { grid-column: 2; align-self: start; }
   .dashboard.is-fit .kpi-card-value { font-size: var(--font-size-xl); }
+  /* Beside the icon the column is narrow: words go smaller and may take two lines. */
+  .dashboard.is-fit .kpi-card .kpi-card-value.is-text { font-size: var(--font-size-base); line-height: var(--leading-snug); white-space: normal; }
+}
+
+/* Narrow and very short: the totals (icon above the number) take less height. */
+@media (min-width: 1151px) and (max-width: 1300px) and (max-height: 700px) {
+  .dashboard.is-fit .kpi-row .kpi-card { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+  .dashboard.is-fit .kpi-card-icon { width: 28px; height: 28px; }
+}
+
+/* Short laptop windows (most 13–15" screens once the browser bar is counted):
+   tighter spacing. */
+@media (min-width: 1151px) and (max-height: 820px) {
+  .app-content-inner:has(> .page-panel > .dashboard.is-fit) { padding-top: var(--space-5); }
+  .app-content-inner:has(> .page-panel > .dashboard.is-fit) > .page-header { margin-bottom: var(--space-4); }
+  .dashboard.is-fit { gap: var(--space-4); }
+  .dashboard.is-fit .board-grid { gap: var(--space-4); }
+  .dashboard.is-fit .kpi-card { padding: var(--space-3) var(--space-4); }
   .dashboard.is-fit .card { padding: var(--space-4) var(--space-5); }
   .dashboard.is-fit .card-header { margin-bottom: var(--space-3); }
   .dashboard.is-fit .bar-chart { gap: var(--space-2); }
@@ -270,6 +328,11 @@
   .area-chart-plot, .area-chart-labels { margin-left: 40px; }
   .card-hero strong { font-size: var(--font-size-2xl); }
 }
+
+/* Headline totals: less space at the right of each card, so the longest label
+   ("Vaccines overdue") fits on one line on most laptop screens. Last, so it
+   wins over the padding set for each screen size above. */
+.dashboard .kpi-row > .kpi-card { padding-right: var(--space-2); }
 
 /* ---------- Formulas: mix ---------- */
 .formula-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; gap: var(--space-6); }

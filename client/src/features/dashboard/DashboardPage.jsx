@@ -1,7 +1,8 @@
 // Dashboard: a one-screen summary of the main things on the farm.
-//   1. Headline totals: live birds, eggs today, deaths this week, vaccines,
+//   1. Headline totals: live birds, eggs today, total deaths, vaccines,
 //      feed needed today and this month's profit or loss.
-//   2. Egg production and what needs attention.
+//   2. Egg production and the flock by batch (what needs attention is in the
+//      bell; roles that cannot see batches get it as a card instead).
 //   3. Money, deaths by cause and vaccination status.
 // View only: no links or switches on the page. Egg production and money are
 // shown by month over the last 12 months; deaths by cause covers the last 30 days. On laptop and desktop screens the page is sized to the window, so it
@@ -24,6 +25,7 @@ import SegmentedBar from "../../components/charts/SegmentedBar.jsx";
 import Notice from "../../components/Notice.jsx";
 import PageActions from "../../layout/PageActions.jsx";
 import { batchLabel, formatKg, formatLeones, formatNumber, shiftDate, shortDate } from "../../lib/format.js";
+import { colorForBirdType } from "../birds/birdTypes.js";
 import { useFeedPlan } from "../feeding/useFeedPlan.js";
 import { STATUS, dueText } from "../vaccines/schedule.js";
 import { TREND_PERIODS, eggTotals, inRange, monthlyEggSeries, monthlyMoneySeries, monthsBackStart, periodRange } from "./dashboardData.js";
@@ -56,8 +58,8 @@ function CardSkeleton({ rows = 3 }) {
   );
 }
 
-// The "Needs attention" items, or the all-clear. Shown in the card and in the
-// bell's panel, so both always say the same thing.
+// The "Needs attention" items, or the all-clear. Shown in the bell's panel (and
+// as a card for roles that cannot see batches), so both always say the same thing.
 function AttentionList({ loading, items, clearText }) {
   if (loading) return <CardSkeleton />;
   if (!items.length) {
@@ -225,6 +227,8 @@ export default function DashboardPage() {
   const canReadMoney = canRead("income") && canRead("expenditure");
   const eggRecords = data.eggRecords;
   const mortality = useMemo(() => data.mortalityQuery.data ?? [], [data.mortalityQuery.data]);
+  // Every death recorded, across all batches.
+  const totalDeaths = useMemo(() => mortality.reduce((total, record) => total + (Number(record.deaths) || 0), 0), [mortality]);
   const income = useMemo(() => data.incomeQuery.data ?? [], [data.incomeQuery.data]);
   const spending = useMemo(() => data.expenditureQuery.data ?? [], [data.expenditureQuery.data]);
   const feedPlan = feedQuery.data;
@@ -268,6 +272,33 @@ export default function DashboardPage() {
   const clearList = !watched.length ? "" : watched.length > 1 ? `${watched.slice(0, -1).join(", ")} and ${watched.at(-1)} are on track.` : `${watched[0]} ${watched[0] === "money" ? "is" : "are"} on track.`;
   const clearText = clearList ? clearList[0].toUpperCase() + clearList.slice(1) : "";
 
+  // ----- Flock by batch: each active batch with birds, newest first -----
+  // Survival is rounded down, so a batch shows 100% only with no deaths. The
+  // laying rate is for the last 7 days (eggs over layers counted each day).
+  const flock = useMemo(() => {
+    const weekFrom = shiftDate(date, -6);
+    return data.batches.filter((batch) => batch.alive > 0).map((batch) => {
+      let laying = null;
+      if (batch.birdType === "Layers" && data.canReadEggs) {
+        const recent = eggRecords.filter((record) => record.batchId === batch.id && record.recordedOn >= weekFrom && record.recordedOn <= date);
+        const layers = recent.reduce((total, record) => total + (Number(record.layersAliveOnDate) || 0), 0);
+        const eggs = recent.reduce((total, record) => total + (Number(record.eggs) || 0), 0);
+        laying = layers ? Math.round((eggs / layers) * 100) : null;
+      }
+      return {
+        id: batch.id,
+        birdType: batch.birdType,
+        arrivalDate: batch.arrivalDate,
+        ageWeeks: Number(batch.ageWeeks) || 0,
+        alive: Number(batch.alive) || 0,
+        deaths: Number(batch.deaths) || 0,
+        survival: batch.initialCount ? Math.floor((batch.alive / batch.initialCount) * 100) : 0,
+        laying,
+      };
+    });
+  }, [data.batches, data.canReadEggs, eggRecords, date]);
+  const flockBirds = flock.reduce((total, batch) => total + batch.alive, 0);
+
   // ----- Headline totals -----
   const monthNet = data.monthNet;
   const kpis = [
@@ -276,7 +307,7 @@ export default function DashboardPage() {
       ? <KpiCard key="eggs" label="Eggs today" icon={Egg} loading={data.dashboardQuery.isLoading} value={formatNumber(latestEggs.eggs)} />
       : <KpiCard key="eggs" label="Eggs today" icon={Egg} loading={data.dashboardQuery.isLoading} value="Not recorded" textValue />,
     data.canReadMortality && (
-      <KpiCard key="deaths" label="Deaths this week" icon={Skull} loading={data.mortalityQuery.isLoading} value={formatNumber(data.weekDeaths)} />
+      <KpiCard key="deaths" label="Total deaths" icon={Skull} loading={data.mortalityQuery.isLoading} value={formatNumber(totalDeaths)} />
     ),
     data.canReadVaccines
       ? <KpiCard key="vaccines" label="Vaccines overdue" icon={Syringe} loading={data.vaccinesLoading} value={formatNumber(overdue.length)} />
@@ -325,7 +356,7 @@ export default function DashboardPage() {
     ["Active batches", data.canReadBatches ? data.batches.length : ""],
     ["Eggs today", eggsRecordedToday ? latestEggs.eggs : "Not recorded"],
     ["Laying rate today (%)", eggsRecordedToday ? latestEggs.percent : ""],
-    ["Deaths this week", data.canReadMortality ? data.weekDeaths : ""],
+    ["Total deaths", data.canReadMortality ? totalDeaths : ""],
     ["Vaccine doses given (%)", dosesPercent],
     ["Vaccines overdue", data.canReadVaccines ? overdue.length : ""],
     ["Vaccines due this week", data.canReadVaccines ? dueSoon.length : ""],
@@ -354,7 +385,50 @@ export default function DashboardPage() {
     ),
   };
 
-  const attentionCard = watched.length > 0 && {
+  const flockCard = data.canReadBatches && {
+    key: "flock", span: 1,
+    node: (
+      <Card
+        className="flock-card"
+        title="Flock by batch"
+        description={flock.length ? `${plural(flock.length, "active batch", "active batches")} · ${plural(flockBirds, "live bird")}` : "Each active batch at a glance."}
+      >
+        {data.batchesQuery.isLoading ? (
+          <CardSkeleton />
+        ) : flock.length ? (
+          <div className="card-scroll">
+            <ul className="flock-list">
+              {flock.map((batch) => (
+                <li key={batch.id} className="flock-row" style={{ "--flock-color": colorForBirdType(batch.birdType) }}>
+                  <div className="flock-row-head">
+                    <span className="flock-name" title={`${batchLabel(batch)} · ${plural(batch.deaths, "death")}`}>
+                      <span className="flock-dot" aria-hidden="true" />
+                      <strong>{batch.birdType}</strong>
+                      <span className="flock-age">
+                        {plural(batch.ageWeeks, "week")}
+                        {batch.laying !== null && <span className="flock-laying"> · <strong>{batch.laying}% laying</strong></span>}
+                      </span>
+                    </span>
+                    <span className="flock-count"><strong>{formatNumber(batch.alive)}</strong><span className="flock-count-unit"> birds</span></span>
+                  </div>
+                  <div className="flock-row-foot">
+                    <span className="flock-meter" aria-hidden="true"><span style={{ width: `${batch.survival}%` }} /></span>
+                    {batch.laying !== null && <span className="flock-laying-below" aria-hidden="true"><strong>{batch.laying}% laying</strong></span>}
+                    <span className="flock-rates">{batch.survival}% survival</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="card-empty-text">No active batches. Register a batch to see it here.</p>
+        )}
+      </Card>
+    ),
+  };
+
+  // Roles that cannot see batches (finance) keep "Needs attention" in that place.
+  const attentionCard = !flockCard && watched.length > 0 && {
     key: "attention", span: 1,
     node: (
       <Card className="attention-card" title="Needs attention" description="Things to act on today.">
@@ -460,7 +534,7 @@ export default function DashboardPage() {
   };
 
   // Today's feeding fills the board for roles that see fewer of the cards above.
-  const mainCards = [eggCard, attentionCard, moneyCard, causesCard, vaccinationCard].filter(Boolean);
+  const mainCards = [eggCard, flockCard, attentionCard, moneyCard, causesCard, vaccinationCard].filter(Boolean);
   const usedCells = mainCards.reduce((total, card) => total + card.span, 0);
   const feedingCard = usedCells < FULL_BOARD && canRead("feeding") && {
     key: "feeding", span: 1,
