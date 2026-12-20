@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFeedPlan, dailyFeedGrams, feedForPeriod } from "../src/modules/feeding/feeding.service.js";
+import { buildFeedPlan, dailyFeedGrams, feedByDay, feedForPeriod } from "../src/modules/feeding/feeding.service.js";
 
 const batch = (birdType, alive, ageWeeks, id = `${birdType}-${ageWeeks}`) => ({ id, birdType, alive, ageWeeks, arrivalDate: "2026-01-01" });
 
@@ -10,6 +10,13 @@ test("feedForPeriod adds up each day from arrival, with that day's birds and age
   const deaths = [{ batchId: "a", recordedOn: "2026-12-11", deaths: 10 }, { batchId: "a", recordedOn: "2026-12-30", deaths: 50 }];
   // Dec 10: 100 x 120 g = 12 kg; Dec 11: 90 x 120 g = 10.8 kg. The death after "to" is not counted.
   assert.deepEqual(feedForPeriod([layers], deaths, "2026-12-01", "2026-12-11"), { total: 22.8, days: 11 });
+});
+
+test("feedByDay gives each batch's feed for each day it had birds", () => {
+  const layers = { id: "a", birdType: "Layers", initialCount: 100, arrivalDate: "2026-12-10", ageAtArrivalWeeks: 20 };
+  const rows = feedByDay([layers], [{ batchId: "a", recordedOn: "2026-12-11", deaths: 100 }], "2026-12-09", "2026-12-12");
+  // Not before arrival, and none once every bird has died.
+  assert.deepEqual(rows, [{ batchId: "a", date: "2026-12-10", kg: 12 }]);
 });
 
 test("feedForPeriod follows a batch into its next age band", () => {

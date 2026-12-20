@@ -38,13 +38,41 @@ export async function deathsByBatchDay(to, exec = db) {
   return rows;
 }
 
-// Deaths per cause, largest first. "Heat stress" and "heat stress" are one cause.
-export async function deathsByCause(exec = db) {
+// Records for the Analysis page between two dates (inclusive). Only the figures:
+// who entered a record is left out. Causes and categories that differ only in
+// capitals or spaces count as one ("Heat stress" and "heat stress").
+export async function eggRows(from, to, exec = db) {
   const { rows } = await exec.query(
-    `select min(trim(cause)) as label, sum(deaths)::int as value
+    `select batch_id as "batchId", recorded_on::text as date, sum(eggs)::int as eggs, sum(layers_alive_on_date)::int as layers
+       from egg_records
+      where recorded_on between $1 and $2
+      group by batch_id, recorded_on
+      order by recorded_on`,
+    [from, to],
+  );
+  return rows;
+}
+
+export async function deathRows(from, to, exec = db) {
+  const { rows } = await exec.query(
+    `select batch_id as "batchId", recorded_on::text as date, min(trim(cause)) as cause, sum(deaths)::int as deaths
        from mortality_records
-      group by lower(trim(cause))
-      order by sum(deaths) desc, min(trim(cause))`,
+      where recorded_on between $1 and $2
+      group by batch_id, recorded_on, lower(trim(cause))
+      order by recorded_on`,
+    [from, to],
+  );
+  return rows;
+}
+
+export async function moneyRows(from, to, exec = db) {
+  const { rows } = await exec.query(
+    `select kind, recorded_on::text as date, min(trim(category)) as category, sum(amount)::float8 as amount
+       from transactions
+      where recorded_on between $1 and $2
+      group by kind, recorded_on, lower(trim(category))
+      order by recorded_on`,
+    [from, to],
   );
   return rows;
 }

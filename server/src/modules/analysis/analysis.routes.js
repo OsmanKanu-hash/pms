@@ -7,5 +7,6 @@ export function registerAnalysisRoutes(router) {
   // open the dashboard (all of them) can read them.
   router.get("/api/summary", requireAuth, requirePermission("dashboard", "read"), controller.summary);
   router.get("/api/dashboard", requireAuth, requirePermission("dashboard", "read"), controller.dashboard);
-  router.get("/api/analysis", requireAuth, requirePermission("analysis", "read"), controller.analysis);
+  // The records behind the Analysis page's filters, for one date range.
+  router.get("/api/analysis/records", requireAuth, requirePermission("analysis", "read"), controller.records);
 }
