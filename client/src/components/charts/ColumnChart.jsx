@@ -1,5 +1,6 @@
 // Vertical columns for totals over time, e.g. eggs collected each month.
-//   data         [{ label, axisLabel?, shortLabel?, value | null, highlight? }]  null = no records
+//   data         [{ label, axisLabel?, shortLabel?, value | null, highlight? }]  null = no records,
+//                shown as a short dashed stub so a missing period stands out
 //                label names the period in tooltips and the table; axisLabel is
 //                shown under the column (e.g. "Jan"), shortLabel on phones ("J")
 //   formatValue  turns a value into text for the axis, tooltips and the table
@@ -35,6 +36,7 @@ export default function ColumnChart({ data, formatValue = String, caption, value
             const height = item.value === null ? 0 : (Number(item.value) / top) * 100;
             return (
               <div key={item.label} className={`column-chart-col ${item.highlight ? "is-highlight" : ""}`.trim()}>
+                {item.value === null && <span className="column-chart-missing" title={`${item.label}: no records`} />}
                 {item.value !== null && (
                   <>
                     <span className="column-chart-bar" style={{ height: `${height}%` }} />

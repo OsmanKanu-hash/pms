@@ -721,33 +721,36 @@ label.vaccine-row:hover { background: var(--surface-hover); }
   .analysis-table.is-batches th:nth-child(2), .analysis-table.is-batches td:nth-child(2) { padding-left: 0; }
 }
 
-/* ---------- Birds page ---------- */
+/* ---------- Record pages (Birds, Eggs) ----------
+   Shared by pages marked .record-page: green headline totals, a table card
+   with a side column, and the window-sized layout. Rules under .birds or
+   .eggs are for that page alone. */
 /* Four totals in the dashboard's deep green; they keep full size on laptops
    (the Analysis page shrinks its six). */
-.birds-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-.birds-stats .metric-card { padding: var(--space-5) var(--space-4) var(--space-4) var(--space-5); }
-.birds-stats .metric-card-value { font-size: var(--font-size-3xl, 30px); }
-.birds-stats .metric-card-icon { display: grid; top: var(--space-4); right: var(--space-4); width: 48px; height: 48px; border-radius: var(--radius-lg); }
-.birds-stats .metric-card-icon svg { width: 26px; height: 26px; }
-.birds-stats .metric-card-label, .birds-stats .metric-card-value { padding-right: 56px; }
-.birds-stats .metric-card-change { margin-top: var(--space-1); font-size: var(--font-size-xs); }
+.headline-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.headline-stats .metric-card { padding: var(--space-5) var(--space-4) var(--space-4) var(--space-5); }
+.headline-stats .metric-card-value { font-size: var(--font-size-3xl, 30px); }
+.headline-stats .metric-card-icon { display: grid; top: var(--space-4); right: var(--space-4); width: 48px; height: 48px; border-radius: var(--radius-lg); }
+.headline-stats .metric-card-icon svg { width: 26px; height: 26px; }
+.headline-stats .metric-card-label, .headline-stats .metric-card-value { padding-right: 56px; }
+.headline-stats .metric-card-change { margin-top: var(--space-1); font-size: var(--font-size-xs); }
 
-.birds-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; align-items: start; gap: var(--space-5); }
-.birds-aside { display: grid; gap: var(--space-5); }
+.record-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; align-items: start; gap: var(--space-5); }
+.record-aside { display: grid; gap: var(--space-5); }
 
 /* The dashboard card look: white fading to a hint of green, a green edge on top. */
-.birds .card {
+.record-page .card {
   position: relative; overflow: hidden;
   border: 1px solid rgba(255, 255, 255, .8); border-radius: var(--radius-xl);
   background: linear-gradient(165deg, var(--surface-card) 0%, var(--surface-card) 55%, var(--brand-50) 100%);
   box-shadow: 0 16px 34px -20px rgba(19, 59, 39, .3), 0 2px 6px -2px rgba(23, 27, 24, .05);
 }
-.birds .card::before { position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--brand-600), var(--brand-300)); content: ""; }
-.birds .card-title { display: flex; align-items: center; gap: 0 var(--space-2); }
-.birds .card.birds-list { background: var(--surface-card); }
-.birds-list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-5) var(--space-5) 0; }
-.birds-list-head .card-title { margin: 0; }
-.birds-list .data-toolbar { border-bottom: 0; }
+.record-page .card::before { position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--brand-600), var(--brand-300)); content: ""; }
+.record-page .card-title { display: flex; align-items: center; gap: 0 var(--space-2); }
+.record-page .card.record-list { background: var(--surface-card); }
+.record-list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-5) var(--space-5) 0; }
+.record-list-head .card-title { margin: 0; }
+.record-list .data-toolbar { border-bottom: 0; }
 
 /* Cards / Table switch */
 .view-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--neutral-100); box-shadow: inset 0 1px 2px rgba(23, 27, 24, .06); }
@@ -792,9 +795,9 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .batch-card-next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The table keeps each cell on one line, with tighter gaps (above phone size, where rows become cards). */
 @media (min-width: 641px) {
-  .birds-list td { white-space: nowrap; }
-  .birds-list th, .birds-list td { padding-inline: 12px; }
-  .birds-list th:first-child, .birds-list td:first-child { padding-left: var(--space-5); }
+  .record-list td { white-space: nowrap; }
+  .record-list th, .record-list td { padding-inline: 12px; }
+  .record-list th:first-child, .record-list td:first-child { padding-left: var(--space-5); }
 }
 .alive-cell { color: var(--fg-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
 .alive-cell strong { font-size: var(--font-size-base); }
@@ -824,57 +827,57 @@ label.vaccine-row:hover { background: var(--surface-hover); }
   .survival-cell-bar { display: none; }
 }
 @media (max-width: 1280px) {
-  .birds-stats .metric-card-value { font-size: var(--font-size-2xl); }
+  .headline-stats .metric-card-value { font-size: var(--font-size-2xl); }
 }
 /* Below laptop width: the flock mix and coming-up cards sit side by side under the batches. */
 @media (max-width: 1200px) {
-  .birds-layout { grid-template-columns: minmax(0, 1fr); }
-  .birds-aside { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: stretch; }
+  .record-layout { grid-template-columns: minmax(0, 1fr); }
+  .record-aside { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: stretch; }
 }
 @media (max-width: 1100px) {
-  .birds-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .headline-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 641px) and (max-width: 1100px) {
-  .birds-list th, .birds-list td { padding-inline: 8px; }
+  .record-list th, .record-list td { padding-inline: 8px; }
 }
 @media (max-width: 760px) {
-  .birds-stats { gap: var(--space-3); }
-  .birds-stats .metric-card { padding: var(--space-4); }
-  .birds-stats .metric-card-value { font-size: var(--font-size-xl); }
-  .birds-stats .metric-card-icon { width: 36px; height: 36px; border-radius: var(--radius-md); }
-  .birds-stats .metric-card-icon svg { width: 20px; height: 20px; }
-  .birds-stats .metric-card-label, .birds-stats .metric-card-value { padding-right: 42px; }
-  .birds-list-head { padding: var(--space-4) var(--space-4) 0; }
+  .headline-stats { gap: var(--space-3); }
+  .headline-stats .metric-card { padding: var(--space-4); }
+  .headline-stats .metric-card-value { font-size: var(--font-size-xl); }
+  .headline-stats .metric-card-icon { width: 36px; height: 36px; border-radius: var(--radius-md); }
+  .headline-stats .metric-card-icon svg { width: 20px; height: 20px; }
+  .headline-stats .metric-card-label, .headline-stats .metric-card-value { padding-right: 42px; }
+  .record-list-head { padding: var(--space-4) var(--space-4) 0; }
   .batch-grid { grid-template-columns: minmax(0, 1fr); padding: var(--space-1) var(--space-4) var(--space-4); }
   .batch-grid-empty { padding: 0 var(--space-4) var(--space-4); }
 }
 @media (max-width: 640px) {
-  .birds-list .survival-cell { display: flex; justify-content: flex-start; }
+  .record-list .survival-cell { display: flex; justify-content: flex-start; }
 }
 /* Phones: the totals stay two by two, without their icons, so they fill less than a screen. */
 @media (max-width: 480px) {
-  .birds-stats .metric-card { padding: var(--space-3); }
-  .birds-stats .metric-card-icon { display: none; }
-  .birds-stats .metric-card-label, .birds-stats .metric-card-value { padding-right: 0; }
-  .birds-stats .metric-card-change { white-space: normal; }
-  .birds-list-head .card-title-note { display: none; }
+  .headline-stats .metric-card { padding: var(--space-3); }
+  .headline-stats .metric-card-icon { display: none; }
+  .headline-stats .metric-card-label, .headline-stats .metric-card-value { padding-right: 0; }
+  .headline-stats .metric-card-change { white-space: normal; }
+  .record-list-head .card-title-note { display: none; }
   .view-switch button { padding: 4px 10px; }
 }
 
-/* Birds: the batch table */
-.birds-legend { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: 0; color: var(--fg-muted); font-size: var(--font-size-xs); }
-.birds-legend::before { content: "Survival"; color: var(--fg-secondary); font-weight: var(--weight-semibold); }
-.birds-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.birds-legend span::before { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); content: ""; }
-.birds-legend .is-good, .survival-cell.is-good { --tone: var(--brand-500); }
-.birds-legend .is-fair, .survival-cell.is-fair { --tone: var(--amber-500); }
-.birds-legend .is-low, .survival-cell.is-low { --tone: var(--red-500); }
+/* The table on a record page */
+.tone-legend { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: 0; color: var(--fg-muted); font-size: var(--font-size-xs); }
+.tone-legend::before { content: attr(data-label); color: var(--fg-secondary); font-weight: var(--weight-semibold); }
+.tone-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.tone-legend span::before { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); content: ""; }
+.tone-legend .is-good, .survival-cell.is-good, .batch-week.is-good { --tone: var(--brand-500); }
+.tone-legend .is-fair, .survival-cell.is-fair, .batch-week.is-fair { --tone: var(--amber-500); }
+.tone-legend .is-low, .survival-cell.is-low, .batch-week.is-low { --tone: var(--red-500); }
 
-.birds-table .table-wrap { border-top: 1px solid var(--border-color-subtle); }
-.birds-table thead th { background: linear-gradient(180deg, var(--brand-50), color-mix(in srgb, var(--brand-50) 50%, #fff)); color: var(--brand-800); font-size: 11px; font-weight: var(--weight-semibold); letter-spacing: .05em; text-transform: uppercase; }
-.birds-table tbody tr:hover { background: color-mix(in srgb, var(--brand-50) 60%, #fff); }
-.birds-table tbody td { height: 64px; padding-block: 8px; }
-.birds-table td.actions-cell { padding-right: var(--space-4); }
+.record-table .table-wrap { border-top: 1px solid var(--border-color-subtle); }
+.record-table thead th { background: linear-gradient(180deg, var(--brand-50), color-mix(in srgb, var(--brand-50) 50%, #fff)); color: var(--brand-800); font-size: 11px; font-weight: var(--weight-semibold); letter-spacing: .05em; text-transform: uppercase; }
+.record-table tbody tr:hover { background: color-mix(in srgb, var(--brand-50) 60%, #fff); }
+.record-table tbody td { height: 64px; padding-block: 8px; }
+.record-table td.actions-cell { padding-right: var(--space-4); }
 
 .bird-batch { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .bird-batch-icon { display: grid; place-items: center; flex: 0 0 auto; width: 38px; height: 38px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--type-color) 13%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--type-color) 25%, transparent); color: var(--type-color); }
@@ -897,52 +900,52 @@ td.numeric .two-line { justify-items: end; }
 .birds .donut-chart-center span { font-size: 10px; }
 .birds .donut-chart-legend li { gap: var(--space-2); padding: 6px; }
 
-/* Window-sized (see useFitToWindow in BirdsPage.jsx): the table and the side
+/* Window-sized (see hooks/useFitToWindow.js): the table and the side
    cards take the height left under the totals; the table shows the rows that
    fit and pages through the rest. */
-.birds.is-fit { display: flex; flex-direction: column; }
-.birds.is-fit > * { flex: 0 0 auto; }
-.birds.is-fit > .birds-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
-.birds.is-fit .birds-list { display: flex; flex-direction: column; min-height: 0; }
-.birds.is-fit .birds-table { flex: 1 1 0; min-height: 0; overflow: hidden; }
-.birds.is-fit .birds-table .table-wrap { height: 100%; overflow: hidden; }
-.birds.is-fit .birds-list .pagination { margin-top: auto; }
-.birds.is-fit .birds-aside { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
-.birds.is-fit .birds-aside > .card { display: flex; flex-direction: column; min-height: 0; }
-.birds.is-fit .upcoming-box { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.record-page.is-fit { display: flex; flex-direction: column; }
+.record-page.is-fit > * { flex: 0 0 auto; }
+.record-page.is-fit > .record-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
+.record-page.is-fit .record-list { display: flex; flex-direction: column; min-height: 0; }
+.record-page.is-fit .record-table { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.record-page.is-fit .record-table .table-wrap { height: 100%; overflow: hidden; }
+.record-page.is-fit .record-list .pagination { margin-top: auto; }
+.record-page.is-fit .record-aside { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.record-page.is-fit .record-aside > .card { display: flex; flex-direction: column; min-height: 0; }
+.record-page.is-fit .upcoming-box { flex: 1 1 0; min-height: 0; overflow: hidden; }
 @media (min-width: 1201px) and (max-width: 1400px) {
-  .birds-layout { grid-template-columns: minmax(0, 1fr) 290px; gap: var(--space-4); }
-  .birds-aside { gap: var(--space-4); }
+  .record-layout { grid-template-columns: minmax(0, 1fr) 290px; gap: var(--space-4); }
+  .record-aside { gap: var(--space-4); }
 }
 @media (max-width: 1400px), (max-height: 800px) {
-  .birds.is-fit { gap: var(--space-4); }
-  .birds .birds-aside > .card { padding: var(--space-4); }
-  .birds .birds-aside .card-header { margin-bottom: var(--space-3); }
+  .record-page.is-fit { gap: var(--space-4); }
+  .record-page .record-aside > .card { padding: var(--space-4); }
+  .record-page .record-aside .card-header { margin-bottom: var(--space-3); }
 }
 .birds .donut-chart-name { flex-direction: column; justify-content: center; gap: 0; line-height: 1.25; }
 .birds .donut-chart-name span { font-size: var(--font-size-xs); }
 /* Laptops: survival shows as a coloured dot and the figure (no bar), and the
    table's gaps tighten, so every column fits without sideways scrolling. */
 @media (max-width: 1500px) {
-  .birds .survival-cell .survival-cell-bar { display: none; }
-  .birds .survival-cell::before { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); content: ""; }
+  .record-page .survival-cell .survival-cell-bar { display: none; }
+  .record-page .survival-cell::before { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); content: ""; }
 }
 @media (min-width: 1201px) and (max-width: 1300px) {
-  .birds-layout { grid-template-columns: minmax(0, 1fr) 270px; }
-  .birds-list th, .birds-list td { padding-inline: 8px; }
+  .record-layout { grid-template-columns: minmax(0, 1fr) 270px; }
+  .record-list th, .record-list td { padding-inline: 8px; }
 }
 @media (min-width: 1201px) and (max-width: 1500px) {
-  .birds-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+  .record-layout { grid-template-columns: minmax(0, 1fr) 300px; }
   .bird-batch { gap: 10px; }
   .bird-batch-icon { width: 34px; height: 34px; border-radius: var(--radius-md); }
-  .birds-list th:first-child, .birds-list td:first-child { padding-left: var(--space-4); }
-  .birds-table td.actions-cell { padding-right: var(--space-3); }
+  .record-list th:first-child, .record-list td:first-child { padding-left: var(--space-4); }
+  .record-table td.actions-cell { padding-right: var(--space-3); }
 }
 @media (min-width: 1201px) and (max-width: 1300px) {
   .bird-batch-icon { display: none; }
 }
 @media (min-width: 1301px) and (max-width: 1400px) {
-  .birds-layout { grid-template-columns: minmax(0, 1fr) 276px; }
+  .record-layout { grid-template-columns: minmax(0, 1fr) 276px; }
 }
 @media (min-width: 1201px) and (max-width: 1300px) {
   .birds .donut-chart { grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-3); }
@@ -956,15 +959,58 @@ td.numeric .two-line { justify-items: end; }
   .birds .donut-chart-share { min-width: 0; }
 }
 @media (min-width: 1201px) and (max-width: 1300px) {
-  .birds-layout { grid-template-columns: minmax(0, 1fr) 250px; }
+  .record-layout { grid-template-columns: minmax(0, 1fr) 250px; }
   .birds .donut-chart { grid-template-columns: 88px minmax(0, 1fr); }
   .birds .donut-chart-ring { width: 88px; }
 }
 /* Tablets and phones: no survival key in the header (the dot and figure stay), and stacked rows read left to right. */
 @media (max-width: 760px) {
-  .birds-legend { display: none; }
+  .tone-legend { display: none; }
 }
 @media (max-width: 640px) {
-  .birds-list td.numeric .two-line { justify-items: start; }
-  .birds-list .death-pill { justify-self: start; }
+  .record-list td.numeric .two-line { justify-items: start; }
+  .record-list .death-pill { justify-self: start; }
+}
+
+/* Words instead of a figure in a headline card ("Not recorded") */
+.headline-stats .metric-card-value.is-text { font-size: var(--font-size-xl); line-height: 1.6; }
+
+/* Eggs: the last seven days as columns */
+.column-chart-missing { width: min(32px, 64%); height: 14px; border: 1.5px dashed var(--amber-500); border-bottom: 0; border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: var(--amber-50); }
+.eggs .column-chart-plot { height: 200px; margin-left: 44px; border-bottom-color: var(--border-color); }
+.eggs .column-chart-labels { margin-left: 44px; }
+.eggs .column-chart-bar { width: min(28px, 60%); border-radius: 8px 8px 2px 2px; background: linear-gradient(180deg, var(--brand-300), color-mix(in srgb, var(--brand-300) 55%, #fff)); }
+.eggs .column-chart-col.is-highlight .column-chart-bar { background: linear-gradient(180deg, var(--brand-500), var(--brand-700)); box-shadow: 0 6px 14px -6px rgba(27, 90, 57, .6); }
+.eggs .column-chart-col:hover .column-chart-bar { background: linear-gradient(180deg, var(--brand-400), var(--brand-600)); }
+.missed-note { display: inline-flex; align-items: center; gap: 5px; margin-left: var(--space-2); color: var(--amber-700); font-weight: var(--weight-semibold); white-space: nowrap; }
+.missed-note::before { width: 7px; height: 7px; border-radius: 50%; background: var(--amber-500); content: ""; }
+
+/* Eggs: each batch's week */
+.batch-week-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.batch-week-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 50px; padding: 6px var(--space-3) 6px var(--space-4); border-radius: var(--radius-lg); background: var(--neutral-50); box-shadow: inset 3px 0 0 var(--tone); }
+.batch-week-text { display: grid; min-width: 0; line-height: 1.3; }
+.batch-week-text strong { overflow: hidden; color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.batch-week-text span { overflow: hidden; color: var(--fg-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
+.batch-week-rate { display: grid; justify-items: end; gap: 4px; }
+.batch-week-rate strong { color: var(--fg-default); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.batch-week-rate .survival-cell-bar { display: block; width: 56px; height: 6px; }
+.batch-week-rate .survival-cell-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 65%, #fff), var(--tone)); }
+
+/* Window-sized: the chart card takes the room left above "Batches this week",
+   and the chart grows or shrinks with it. */
+.eggs.is-fit .record-aside { grid-template-rows: minmax(0, 1fr) auto; }
+.eggs.is-fit .eggs-week-card .column-chart { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.eggs.is-fit .eggs-week-card .column-chart-plot { flex: 1 1 auto; height: auto; min-height: 90px; }
+.eggs.is-fit .record-aside > .card:last-child .upcoming-box { flex: 0 1 auto; max-height: calc(4 * 58px); }
+@media (max-width: 1500px), (max-height: 800px) {
+  .eggs .column-chart-plot { margin-left: 38px; }
+  .eggs .column-chart-labels { margin-left: 38px; }
+  .eggs.is-fit .eggs-week-card .card-header { margin-bottom: var(--space-2); }
+}
+@media (min-width: 1201px) and (max-width: 1300px) {
+  .batch-week-rate .survival-cell-bar { display: none; }
+  .batch-week-list li { padding-inline: var(--space-3) var(--space-2); }
+}
+@media (max-width: 640px) {
+  .record-list .bird-batch-icon { display: none; }
 }

@@ -1,30 +1,43 @@
 // Eggs: today's and this week's production, the daily records (search,
-// filter by batch, pages) and the last seven days at a glance.
-// Records are added and edited in a dialog. Same layout as the Birds page.
-import { Bird, CalendarDays, Egg, Percent, Plus } from "lucide-react";
+// filter by batch, pages), the last seven days as columns and each batch's
+// week. Records are added and edited in a dialog. Same layout as the Birds
+// page: on a large enough window it fills the window, and the table shows the
+// records that fit and pages through the rest, so nothing scrolls.
+import { BarChart3, Bird, CalendarDays, Egg, Layers, Percent, Plus } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import Card from "../../components/Card.jsx";
-import BarChart from "../../components/charts/BarChart.jsx";
+import CardHeading from "../../components/CardHeading.jsx";
+import ColumnChart from "../../components/charts/ColumnChart.jsx";
 import Dialog from "../../components/Dialog.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
+import HeadlineCard from "../../components/HeadlineCard.jsx";
 import ListToolbar from "../../components/ListToolbar.jsx";
 import Notice from "../../components/Notice.jsx";
 import Pagination from "../../components/Pagination.jsx";
 import RowActions from "../../components/RowActions.jsx";
-import StatCard from "../../components/StatCard.jsx";
 import Table from "../../components/Table.jsx";
+import { useFitToWindow, useItemsThatFit } from "../../hooks/useFitToWindow.js";
 import { useListControls } from "../../hooks/useListControls.js";
 import { useRecordDialog } from "../../hooks/useRecordDialog.js";
 import PageActions from "../../layout/PageActions.jsx";
 import { batchLabel, formatNumber, longDate, percentOf, shiftDate, today } from "../../lib/format.js";
-import BatchCell from "../birds/BatchCell.jsx";
+import { colorForBirdType } from "../birds/birdTypes.js";
 import { useBatches } from "../birds/useBatches.js";
 import EggForm from "./EggForm.jsx";
 import { useEggMutations, useEggRecords } from "./useEggRecords.js";
 
 const EGGS_PER_TRAY = 30;
+const DEFAULT_PAGE_SIZE = 10;
+const BATCH_ROW_HEIGHT = 58; // a row in "Batches this week" and the gap after it
+
+// Laying rate: 80% and over is good, 70% and over fair, under 70% low.
+const rateTone = (rate) => (rate >= 80 ? "good" : rate >= 70 ? "fair" : "low");
+
+const asDate = (dateKey) => { const [year, month, day] = dateKey.split("-").map(Number); return new Date(year, month - 1, day); };
+const weekday = (dateKey) => asDate(dateKey).toLocaleDateString(undefined, { weekday: "long" });
+const trays = (eggs) => `${formatNumber(Math.floor(eggs / EGGS_PER_TRAY))} ${Math.floor(eggs / EGGS_PER_TRAY) === 1 ? "tray" : "trays"}`;
 const recordBatchLabel = (record) => batchLabel({ birdType: "Layers", arrivalDate: record.batchArrivalDate });
 
 function validate(values) {
@@ -54,6 +67,7 @@ export default function EggsPage() {
   const layerBatches = useMemo(() => (batchesQuery.data ?? []).filter((batch) => batch.birdType === "Layers"), [batchesQuery.data]);
   const loading = eggsQuery.isLoading || batchesQuery.isLoading;
   const date = today();
+  const [pageRef, areaRef, fit, rowsThatFit] = useFitToWindow(loading);
 
   const editor = useRecordDialog({
     mutations: useEggMutations(),
@@ -66,33 +80,41 @@ export default function EggsPage() {
   const openCreate = () => editor.openCreate(layerBatches.length === 1 ? { batchId: layerBatches[0].id } : undefined);
 
   const list = useListControls(records, {
+    pageSize: rowsThatFit ?? DEFAULT_PAGE_SIZE,
     matches: (record, query, batchId) => (!batchId || record.batchId === batchId)
-      && (!query || [longDate(record.recordedOn), record.recordedOn, recordBatchLabel(record), record.eggs]
+      && (!query || [longDate(record.recordedOn), record.recordedOn, weekday(record.recordedOn), recordBatchLabel(record), record.eggs]
         .some((value) => String(value).toLowerCase().includes(query))),
   });
 
   const stats = useMemo(() => {
     const todayTotals = sumSince(records.filter((record) => record.recordedOn === date), date);
     const week = sumSince(records.filter((record) => record.recordedOn <= date), shiftDate(date, -6));
+    const weekBefore = sumSince(records.filter((record) => record.recordedOn < shiftDate(date, -6)), shiftDate(date, -13));
     const layersAlive = layerBatches.reduce((sum, batch) => sum + Number(batch.alive || 0), 0);
-    return { todayTotals, week, layersAlive };
+    return { todayTotals, week, weekBefore, layersAlive };
   }, [records, layerBatches, date]);
 
-  // One bar per day for the last seven days, so a missed day stands out.
+  // One column per day for the last seven days; a day with no record is marked, so it stands out.
   const lastSevenDays = useMemo(() => Array.from({ length: 7 }, (_, index) => {
     const day = shiftDate(date, index - 6);
     const dayRecords = records.filter((record) => record.recordedOn === day);
-    const eggs = dayRecords.reduce((sum, record) => sum + Number(record.eggs || 0), 0);
-    const layers = dayRecords.reduce((sum, record) => sum + Number(record.layersAliveOnDate || 0), 0);
-    const [year, month, dayOfMonth] = day.split("-").map(Number);
+    const when = asDate(day);
     return {
-      label: new Date(year, month - 1, dayOfMonth).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
-      value: eggs,
-      displayValue: dayRecords.length ? formatNumber(eggs) : "Not recorded",
-      status: dayRecords.length ? "good" : "warning",
-      detail: dayRecords.length ? `${percentOf(eggs, layers)}% laying rate` : undefined,
+      label: when.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
+      axisLabel: index === 6 ? "Today" : when.toLocaleDateString(undefined, { weekday: "short" }),
+      shortLabel: when.toLocaleDateString(undefined, { weekday: "narrow" }),
+      value: dayRecords.length ? dayRecords.reduce((sum, record) => sum + Number(record.eggs || 0), 0) : null,
+      highlight: index === 6,
     };
   }), [records, date]);
+  const missedDays = lastSevenDays.filter((day) => day.value === null).length;
+
+  // Each layer batch's last seven days: eggs and laying rate, best first.
+  const batchWeeks = useMemo(() => layerBatches.map((batch) => {
+    const totals = sumSince(records.filter((record) => record.batchId === batch.id && record.recordedOn <= date), shiftDate(date, -6));
+    return { batch, eggs: totals.eggs, rate: percentOf(totals.eggs, totals.layers), days: totals.count };
+  }).sort((x, y) => y.eggs - x.eggs), [layerBatches, records, date]);
+  const [batchBoxRef, batchesThatFit] = useItemsThatFit(fit, BATCH_ROW_HEIGHT);
 
   const batchOptions = useMemo(() => {
     const seen = new Map();
@@ -107,10 +129,23 @@ export default function EggsPage() {
     </button>
   );
   const canRecord = canEdit && layerBatches.length > 0;
-  const { todayTotals, week } = stats;
+  const { todayTotals, week, weekBefore } = stats;
+  const weekChange = weekBefore.eggs ? Math.round(((week.eggs - weekBefore.eggs) / weekBefore.eggs) * 1000) / 10 : null;
+  const empty = list.isFiltering ? (
+    <EmptyState icon={Egg} title="No matching records" description="Try a different search or batch."
+      action={<button className="secondary-button" type="button" onClick={list.clear}>Clear filters</button>} />
+  ) : (
+    <EmptyState icon={Egg} title="No eggs recorded yet"
+      description={canRecord ? "Record each day's collection to track production." : "Daily egg collections appear here once they are recorded."}
+      action={canRecord && recordButton} />
+  );
 
   return (
-    <div className="page-stack">
+    <div
+      ref={pageRef}
+      className={`page-stack record-page eggs ${fit ? "is-fit" : ""}`.trim()}
+      style={fit ? { height: fit.height, marginBottom: fit.marginBottom } : undefined}
+    >
       {canRecord && <PageActions>{recordButton}</PageActions>}
 
       {canEdit && batchesQuery.isSuccess && layerBatches.length === 0 && (
@@ -119,31 +154,41 @@ export default function EggsPage() {
       {(eggsQuery.error || batchesQuery.error) && <Notice tone="error">{(eggsQuery.error ?? batchesQuery.error).message}</Notice>}
       <Notice tone="error">{editor.pageError}</Notice>
 
-      <section className="stat-grid" aria-label="Egg production totals">
-        <StatCard
-          label="Eggs today" icon={Egg} tone="warning" loading={loading}
-          value={todayTotals.count ? formatNumber(todayTotals.eggs) : "–"}
-          hint={todayTotals.count ? `${percentOf(todayTotals.eggs, todayTotals.layers)}% laying rate` : "Not recorded yet today"}
+      <section className="headline-stats" aria-label="Egg production totals">
+        <HeadlineCard
+          label="Eggs today" icon={Egg} loading={loading}
+          value={todayTotals.count ? formatNumber(todayTotals.eggs) : "Not recorded"} textValue={!todayTotals.count}
+          hint={todayTotals.count ? `${percentOf(todayTotals.eggs, todayTotals.layers)}% laying rate · ${trays(todayTotals.eggs)}` : "Record today's collection"}
         />
-        <StatCard
-          label="Last 7 days" icon={CalendarDays} tone="brand" loading={loading}
+        <HeadlineCard
+          label="Last 7 days" icon={CalendarDays} loading={loading}
           value={formatNumber(week.eggs)}
-          hint={`About ${formatNumber(Math.floor(week.eggs / EGGS_PER_TRAY))} trays of ${EGGS_PER_TRAY}`}
+          hint={weekChange === null
+            ? `About ${trays(week.eggs)} of ${EGGS_PER_TRAY}`
+            : <>{weekChange > 0 ? "▲" : weekChange < 0 ? "▼" : "●"} {Math.abs(weekChange)}% vs the week before<span className="visually-hidden">{weekChange > 0 ? " (up)" : weekChange < 0 ? " (down)" : ""}</span></>}
         />
-        <StatCard
-          label="Laying rate, 7 days" icon={Percent} tone="success" loading={loading}
+        <HeadlineCard
+          label="Laying rate, 7 days" icon={Percent} loading={loading}
           value={week.count ? `${percentOf(week.eggs, week.layers)}%` : "–"}
-          hint="Eggs per layer alive on each day"
+          hint="Eggs per layer alive each day"
         />
-        <StatCard
+        <HeadlineCard
           label="Layers alive" icon={Bird} loading={loading}
           value={formatNumber(stats.layersAlive)}
           hint={`In ${formatNumber(layerBatches.length)} layer ${layerBatches.length === 1 ? "batch" : "batches"}`}
         />
       </section>
 
-      <div className="split-layout">
-        <Card flush aria-label="Egg records">
+      <div className="record-layout">
+        <Card flush className="record-list" aria-label="Egg records">
+          <header className="record-list-head">
+            <h2 className="card-title">
+              <CardHeading icon={Egg} note={!loading && `${formatNumber(list.filtered.length)} ${list.filtered.length === 1 ? "record" : "records"}`}>Daily collections</CardHeading>
+            </h2>
+            <p className="tone-legend" data-label="Laying rate" aria-hidden="true">
+              <span className="is-good">80%+</span><span className="is-fair">70–80%</span><span className="is-low">Under 70%</span>
+            </p>
+          </header>
           <ListToolbar
             list={list}
             searchLabel="Search egg records"
@@ -151,58 +196,99 @@ export default function EggsPage() {
             allLabel="All batches"
             filterOptions={batchOptions.length > 1 ? batchOptions : undefined}
           />
-          <Table
-            caption="Egg records"
-            headers={["Date", "Batch", "Eggs", "Layers that day", "Laying rate"]}
-            numericColumns={[2, 3, 4]}
-            showActions={canEdit}
-            loading={loading}
-            stackOnMobile
-            empty={list.isFiltering ? (
-              <EmptyState icon={Egg} title="No matching records" description="Try a different search or batch."
-                action={<button className="secondary-button" type="button" onClick={list.clear}>Clear filters</button>} />
-            ) : (
-              <EmptyState icon={Egg} title="No eggs recorded yet"
-                description={canRecord ? "Record each day's collection to track production." : "Daily egg collections appear here once they are recorded."}
-                action={canRecord && recordButton} />
-            )}
-            rows={list.visible.map((record) => ({
-              key: record.id,
-              cells: [
-                longDate(record.recordedOn),
-                <BatchCell key="batch" batch={{ birdType: "Layers", batchArrivalDate: record.batchArrivalDate }} />,
-                <strong key="eggs" className="cell-strong">{formatNumber(record.eggs)}</strong>,
-                formatNumber(record.layersAliveOnDate),
-                `${record.productionPercent}%`,
-              ],
-              actions: (
-                <RowActions
-                  label={`egg record for ${longDate(record.recordedOn)}`}
-                  onEdit={() => editor.openEdit(record.id, {
-                    batchId: record.batchId,
-                    batchLabel: recordBatchLabel(record),
-                    recordedOn: record.recordedOn,
-                    eggs: String(record.eggs),
-                  })}
-                  onDelete={() => editor.removeRecord(record.id)}
-                  confirmTitle="Delete this egg record?"
-                  confirmMessage={`${formatNumber(record.eggs)} eggs collected on ${longDate(record.recordedOn)} will be removed from production figures.`}
-                />
-              ),
-            }))}
-          />
+          <div ref={areaRef} className="record-table">
+            <Table
+              caption="Egg records"
+              headers={["Date", "Batch", "Eggs", "Layers that day", "Laying rate"]}
+              numericColumns={[2, 3, 4]}
+              showActions={canEdit}
+              loading={loading}
+              stackOnMobile
+              empty={empty}
+              rows={list.visible.map((record) => ({
+                key: record.id,
+                cells: [
+                  <span key="date" className="two-line">
+                    <strong>{longDate(record.recordedOn)}</strong>
+                    <span>{record.recordedOn === date ? "Today" : weekday(record.recordedOn)}</span>
+                  </span>,
+                  <span key="batch" className="bird-batch" style={{ "--type-color": colorForBirdType("Layers") }}>
+                    <span className="bird-batch-icon" aria-hidden="true"><Bird size={17} /></span>
+                    <span className="bird-batch-text">
+                      <strong>Layers</strong>
+                      <span>Arrived {longDate(record.batchArrivalDate)}</span>
+                    </span>
+                  </span>,
+                  <span key="eggs" className="two-line">
+                    <strong className="alive-figure">{formatNumber(record.eggs)}</strong>
+                    <span>{trays(record.eggs)}</span>
+                  </span>,
+                  formatNumber(record.layersAliveOnDate),
+                  <span key="rate" className={`survival-cell is-${rateTone(record.productionPercent)}`}>
+                    <span className="survival-cell-bar" aria-hidden="true"><i style={{ width: `${Math.min(record.productionPercent, 100)}%` }} /></span>
+                    <strong>{record.productionPercent}%</strong>
+                  </span>,
+                ],
+                actions: (
+                  <RowActions
+                    label={`egg record for ${longDate(record.recordedOn)}`}
+                    onEdit={() => editor.openEdit(record.id, {
+                      batchId: record.batchId,
+                      batchLabel: recordBatchLabel(record),
+                      recordedOn: record.recordedOn,
+                      eggs: String(record.eggs),
+                    })}
+                    onDelete={() => editor.removeRecord(record.id)}
+                    confirmTitle="Delete this egg record?"
+                    confirmMessage={`${formatNumber(record.eggs)} eggs collected on ${longDate(record.recordedOn)} will be removed from production figures.`}
+                  />
+                ),
+              }))}
+            />
+          </div>
           {!loading && <Pagination page={list.page} pageSize={list.pageSize} total={list.filtered.length} onPageChange={list.setPage} label="Egg record pages" />}
         </Card>
 
-        <Card title="Last 7 days" description="Eggs collected each day.">
-          {loading ? (
-            <div className="skeleton-stack" aria-hidden="true">
-              <span className="loading-skeleton" /><span className="loading-skeleton" /><span className="loading-skeleton" />
-            </div>
-          ) : (
-            <BarChart bars={lastSevenDays} />
-          )}
-        </Card>
+        <div className="record-aside">
+          <Card
+            className="eggs-week-card"
+            title={<CardHeading icon={BarChart3}>Last 7 days</CardHeading>}
+            description={<>Eggs collected each day{!loading && missedDays > 0 && <span className="missed-note">{missedDays} {missedDays === 1 ? "day" : "days"} not recorded</span>}</>}
+          >
+            {loading ? (
+              <div className="skeleton-stack" aria-hidden="true">
+                <span className="loading-skeleton" /><span className="loading-skeleton" /><span className="loading-skeleton" />
+              </div>
+            ) : (
+              <ColumnChart data={lastSevenDays} formatValue={formatNumber} caption="Eggs collected in the last 7 days" valueLabel="Eggs" />
+            )}
+          </Card>
+
+          <Card title={<CardHeading icon={Layers}>Batches this week</CardHeading>} description="Eggs and laying rate, last 7 days.">
+            {loading ? (
+              <div className="skeleton-stack" aria-hidden="true"><span className="loading-skeleton" /><span className="loading-skeleton" /></div>
+            ) : batchWeeks.length ? (
+              <div ref={batchBoxRef} className="upcoming-box">
+                <ul className="batch-week-list">
+                  {batchWeeks.slice(0, batchesThatFit ?? batchWeeks.length).map(({ batch, eggs, rate, days }) => (
+                    <li key={batch.id} className={`batch-week is-${rateTone(rate)}`}>
+                      <span className="batch-week-text">
+                        <strong>{batchLabel(batch)}</strong>
+                        <span>{formatNumber(eggs)} eggs · {days} of 7 days recorded</span>
+                      </span>
+                      <span className="batch-week-rate">
+                        <strong>{days ? `${rate}%` : "–"}</strong>
+                        <span className="survival-cell-bar" aria-hidden="true"><i style={{ width: `${Math.min(rate, 100)}%` }} /></span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="card-empty-text">No layer batches yet.</p>
+            )}
+          </Card>
+        </div>
       </div>
 
       <Dialog

@@ -3,18 +3,21 @@
 // a dialog. On a large enough window the page fills it exactly: the table shows
 // as many batches as fit and pages through the rest, so nothing scrolls.
 import { Bird, CalendarClock, Egg, HeartPulse, PieChart, Plus, Skull } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { BIRD_TYPES } from "@shared/permissions.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import Card from "../../components/Card.jsx";
+import CardHeading from "../../components/CardHeading.jsx";
 import DonutChart from "../../components/charts/DonutChart.jsx";
 import Dialog from "../../components/Dialog.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
+import HeadlineCard from "../../components/HeadlineCard.jsx";
 import ListToolbar from "../../components/ListToolbar.jsx";
 import Notice from "../../components/Notice.jsx";
 import Pagination from "../../components/Pagination.jsx";
 import RowActions from "../../components/RowActions.jsx";
 import Table from "../../components/Table.jsx";
+import { useFitToWindow, useItemsThatFit } from "../../hooks/useFitToWindow.js";
 import { useListControls } from "../../hooks/useListControls.js";
 import { useRecordDialog } from "../../hooks/useRecordDialog.js";
 import PageActions from "../../layout/PageActions.jsx";
@@ -25,15 +28,8 @@ import { useBatchMutations, useBatches } from "./useBatches.js";
 
 const deathsIn = (batch) => Number(batch.deaths ?? Math.max(0, Number(batch.initialCount || 0) - Number(batch.alive || 0)));
 
-const UPCOMING_LIMIT = 5;
-
-// Window-sized layout (see useFitToWindow).
-const FIT_MIN_WIDTH = 1201; // narrower, the side cards move under the table
-const FIT_BOTTOM_GAP = 20;
-const FIT_MIN_HEIGHT = 560; // shorter windows scroll as usual (room for about three rows)
-const FIT_MIN_ROWS = 3;
-const ROW_HEIGHT = 64; // a table row, as styled in components.css (.birds-table)
 const DEFAULT_PAGE_SIZE = 10;
+const UPCOMING_LIMIT = 5;
 const UPCOMING_ROW_HEIGHT = 70; // a Coming up row and the gap after it
 
 // Survival: 95% and over is good, 90% and over fair, under 90% low.
@@ -52,66 +48,6 @@ function ageText(batch) {
   return `${formatNumber(batch.ageWeeks)} ${batch.ageWeeks === 1 ? "week" : "weeks"}`;
 }
 
-// How many items of a list fit in its box while the page is window-sized
-// (null otherwise, to show them all).
-function useItemsThatFit(fit, itemHeight) {
-  const ref = useRef(null);
-  const [count, setCount] = useState(null);
-  useLayoutEffect(() => {
-    const box = ref.current;
-    if (!fit || !box) return setCount(null);
-    const measure = () => setCount(Math.max(1, Math.floor((box.clientHeight + 8) / itemHeight)));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [fit, itemHeight]);
-  return [ref, count];
-}
-
-// Sizes the page to the window on wide screens, and works out how many table
-// rows fit in the space the table is given. Returns [pageRef, tableAreaRef,
-// fit ({ height, marginBottom } or null), rows that fit (or null)]. A row's
-// height does not depend on how many rows there are, so counting cannot loop.
-function useFitToWindow(watch) {
-  const pageRef = useRef(null);
-  const areaRef = useRef(null);
-  const [fit, setFit] = useState(null);
-  const [rows, setRows] = useState(null);
-
-  useLayoutEffect(() => {
-    const measure = () => {
-      const page = pageRef.current;
-      if (!page || window.innerWidth < FIT_MIN_WIDTH) return setFit(null);
-      const top = page.getBoundingClientRect().top + window.scrollY;
-      const frame = page.closest(".app-content-inner");
-      const framePadding = frame ? parseFloat(getComputedStyle(frame).paddingBottom) || 0 : 0;
-      const height = Math.floor(window.innerHeight - top - FIT_BOTTOM_GAP);
-      if (height < FIT_MIN_HEIGHT) return setFit(null);
-      // The negative margin cancels the page frame's bottom padding, leaving FIT_BOTTOM_GAP.
-      return setFit({ height, marginBottom: FIT_BOTTOM_GAP - framePadding });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [watch]);
-
-  useLayoutEffect(() => {
-    const area = areaRef.current;
-    if (!fit || !area) return setRows(null);
-    const count = () => {
-      const head = area.querySelector("thead")?.offsetHeight ?? 44;
-      setRows(Math.max(FIT_MIN_ROWS, Math.floor((area.clientHeight - head) / ROW_HEIGHT)));
-    };
-    count();
-    const observer = new ResizeObserver(count);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, [fit]);
-
-  return [pageRef, areaRef, fit, fit ? rows : null];
-}
-
 function validate(values) {
   const count = Number(values.initialCount);
   const age = Number(values.ageAtArrivalWeeks);
@@ -120,32 +56,6 @@ function validate(values) {
     arrivalDate: (!values.arrivalDate || values.arrivalDate > today()) && "Choose today or an earlier date.",
     ageAtArrivalWeeks: (values.ageAtArrivalWeeks === "" || age < 0 || !Number.isInteger(age)) && "Enter a whole number of weeks, starting at 0.",
   };
-}
-
-// One headline total, in the dashboard's deep green card.
-function BirdStat({ label, icon: Icon, value, hint, loading }) {
-  return (
-    <article className="metric-card">
-      <div className="metric-card-text">
-        <span className="metric-card-label">{label}</span>
-        {loading
-          ? <span className="loading-skeleton metric-card-skeleton" aria-hidden="true" />
-          : <strong className="metric-card-value">{value}</strong>}
-        <span className="metric-card-change">{loading ? <span className="visually-hidden">Loading</span> : hint}</span>
-      </div>
-      <span className="metric-card-icon" aria-hidden="true"><Icon size={26} strokeWidth={1.7} /></span>
-    </article>
-  );
-}
-
-function CardHeading({ icon: Icon, children, note }) {
-  return (
-    <>
-      <span className="card-title-icon" aria-hidden="true"><Icon size={16} /></span>
-      {children}
-      {note && <span className="card-title-note">{note}</span>}
-    </>
-  );
 }
 
 // "2027-01-04" -> "Jan", for the date tiles.
@@ -241,7 +151,7 @@ export default function BirdsPage() {
   return (
     <div
       ref={pageRef}
-      className={`page-stack birds ${fit ? "is-fit" : ""}`.trim()}
+      className={`page-stack record-page birds ${fit ? "is-fit" : ""}`.trim()}
       style={fit ? { height: fit.height, marginBottom: fit.marginBottom } : undefined}
     >
       {canEdit && <PageActions>{recordButton}</PageActions>}
@@ -249,20 +159,20 @@ export default function BirdsPage() {
       {batchesQuery.error && <Notice tone="error">{batchesQuery.error.message}</Notice>}
       <Notice tone="error">{editor.pageError}</Notice>
 
-      <section className="birds-stats" aria-label="Bird totals">
-        <BirdStat label="Live birds" icon={HeartPulse} value={formatNumber(totals.alive)} hint={`${survival}% of all birds registered`} loading={loading} />
-        <BirdStat label="Birds registered" icon={Bird} value={formatNumber(totals.registered)} hint={`Across ${formatNumber(batches.length)} ${batches.length === 1 ? "batch" : "batches"}`} loading={loading} />
-        <BirdStat label="Deaths recorded" icon={Skull} value={formatNumber(totals.deaths)} hint={`${percentOf(totals.deaths, totals.registered)}% of registered birds`} loading={loading} />
-        <BirdStat label="Layers alive" icon={Egg} value={formatNumber(totals.layers)} hint={`In ${formatNumber(totals.layerBatches)} layer ${totals.layerBatches === 1 ? "batch" : "batches"}`} loading={loading} />
+      <section className="headline-stats" aria-label="Bird totals">
+        <HeadlineCard label="Live birds" icon={HeartPulse} value={formatNumber(totals.alive)} hint={`${survival}% of all birds registered`} loading={loading} />
+        <HeadlineCard label="Birds registered" icon={Bird} value={formatNumber(totals.registered)} hint={`Across ${formatNumber(batches.length)} ${batches.length === 1 ? "batch" : "batches"}`} loading={loading} />
+        <HeadlineCard label="Deaths recorded" icon={Skull} value={formatNumber(totals.deaths)} hint={`${percentOf(totals.deaths, totals.registered)}% of registered birds`} loading={loading} />
+        <HeadlineCard label="Layers alive" icon={Egg} value={formatNumber(totals.layers)} hint={`In ${formatNumber(totals.layerBatches)} layer ${totals.layerBatches === 1 ? "batch" : "batches"}`} loading={loading} />
       </section>
 
-      <div className="birds-layout">
-        <Card flush className="birds-list" aria-label="Bird batches">
-          <header className="birds-list-head">
+      <div className="record-layout">
+        <Card flush className="record-list" aria-label="Bird batches">
+          <header className="record-list-head">
             <h2 className="card-title">
               <CardHeading icon={Bird} note={!loading && `${formatNumber(list.filtered.length)} ${list.filtered.length === 1 ? "batch" : "batches"}`}>Bird batches</CardHeading>
             </h2>
-            <p className="birds-legend" aria-hidden="true">
+            <p className="tone-legend" data-label="Survival" aria-hidden="true">
               <span className="is-good">95%+</span><span className="is-fair">90–95%</span><span className="is-low">Under 90%</span>
             </p>
           </header>
@@ -273,7 +183,7 @@ export default function BirdsPage() {
             allLabel="All bird types"
             filterOptions={BIRD_TYPES.map((type) => ({ value: type, label: type }))}
           />
-          <div ref={areaRef} className="birds-table">
+          <div ref={areaRef} className="record-table">
             <Table
               caption="Bird batches"
               headers={["Batch", "Age", "Stage", "Alive", "Survival", "Deaths"]}
@@ -326,7 +236,7 @@ export default function BirdsPage() {
           {!loading && <Pagination page={list.page} pageSize={list.pageSize} total={list.filtered.length} onPageChange={list.setPage} label="Bird batch pages" />}
         </Card>
 
-        <div className="birds-aside">
+        <div className="record-aside">
           <Card title={<CardHeading icon={PieChart}>Flock mix</CardHeading>} description="Birds alive today, by type.">
             {loading ? (
               <div className="skeleton-stack" aria-hidden="true">
