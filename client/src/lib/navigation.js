@@ -9,7 +9,6 @@ import {
   CircleDollarSign,
   Egg,
   Home,
-  ReceiptText,
   ShieldCheck,
   Skull,
   Sprout,
@@ -39,8 +38,8 @@ export const pages = [
   { area: "vaccines", path: "/vaccines", label: "Vaccines", icon: CalendarCheck, group: "flock", description: "Each batch's vaccination schedule, with what is due and overdue." },
   { area: "feeding", path: "/feeding", label: "Feeding", icon: Wheat, group: "flock", description: "Feed needed each day for every batch, split by time of day." },
   { area: "formula", path: "/formula", label: "Formula", icon: Sprout, group: "flock", description: "Feed mixes for each growth stage." },
-  { area: "income", path: "/income", label: "Income", icon: CircleDollarSign, group: "finance", description: "Record and review money coming into the farm." },
-  { area: "expenditure", path: "/expenditure", label: "Expenditures", icon: ReceiptText, group: "finance", description: "Record and review what the farm spends." },
+  // Income and expenses share one page; it needs both permissions, which every role has together.
+  { area: "income", path: "/finance", label: "Finance", icon: CircleDollarSign, group: "finance", description: "Money coming in and going out, and what the farm keeps." },
   { area: "notes", path: "/notes", label: "Notes", icon: BookOpen, group: "resources", description: "Practical guidance for day-to-day farm work." },
   { area: "access", path: "/access", label: "Role Access", icon: ShieldCheck, group: "admin", description: "Team members and what each role can see and change." },
 ];

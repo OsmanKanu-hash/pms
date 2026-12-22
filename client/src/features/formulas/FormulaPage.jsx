@@ -88,7 +88,7 @@ export default function FormulaPage() {
   const query = useFormulas();
   const formulas = useMemo(() => query.data ?? [], [query.data]);
   const loading = query.isLoading;
-  const [pageRef, areaRef, fit, rowsThatFit] = useFitToWindow(loading);
+  const [pageRef, areaRef, fit, rowsThatFit] = useFitToWindow(loading, { minRows: 4 });
 
   const editor = useRecordDialog({
     mutations: useFormulaMutations(),

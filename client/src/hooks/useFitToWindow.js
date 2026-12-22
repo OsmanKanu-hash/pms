@@ -13,15 +13,15 @@
 // fit is { height, marginBottom } or null (narrow or short windows scroll as
 // usual); rowsThatFit is a number while fitting, otherwise null. watch re-measures
 // when it changes (e.g. once loading ends and the page has its real layout).
-// minRows is the fewest rows the table shows while fitting (4 unless a page
-// asks otherwise; the layout leaves room for 4 on the shortest window that fits).
+// minRows is the fewest rows the table shows while fitting (5 unless a page
+// asks otherwise; the layout leaves room for 5 on the shortest window that fits).
 import { useLayoutEffect, useRef, useState } from "react";
 
 const MIN_WIDTH = 1201; // narrower, the side cards move under the table
-const MIN_HEIGHT = 560; // room for the totals and four rows (with the short-window spacing)
+const MIN_HEIGHT = 560; // room for the totals and five rows (with the short-window spacing)
 const BOTTOM_GAP = 20;
-const MIN_ROWS = 4;
-export const ROW_HEIGHT = 64; // a table row, as styled in components.css (.record-table)
+const MIN_ROWS = 5;
+const ROW_HEIGHT = 64; // a table row when .record-table sets no --record-row-height (components.css)
 
 export function useFitToWindow(watch, { minRows = MIN_ROWS } = {}) {
   const pageRef = useRef(null);
@@ -54,7 +54,8 @@ export function useFitToWindow(watch, { minRows = MIN_ROWS } = {}) {
       // Room above the first row: the header and any border above the table.
       const body = area.querySelector("tbody");
       const head = body ? body.getBoundingClientRect().top - area.getBoundingClientRect().top : 44;
-      setRows(Math.max(minRows, Math.floor((area.clientHeight - head) / ROW_HEIGHT)));
+      const rowHeight = parseFloat(getComputedStyle(area).getPropertyValue("--record-row-height")) || ROW_HEIGHT;
+      setRows(Math.max(minRows, Math.floor((area.clientHeight - head) / rowHeight)));
     };
     count();
     const observer = new ResizeObserver(count);

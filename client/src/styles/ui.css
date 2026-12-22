@@ -6,8 +6,6 @@
 .page-stack { display: grid; gap: var(--space-6); min-width: 0; }
 .page-stack > * { min-width: 0; }
 .page-stack > .notice { margin: 0; }
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-.stat-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .page-section { display: grid; gap: var(--space-3); }
 .section-label { margin: 0; color: var(--fg-muted); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; }
 .chart-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; gap: var(--space-6); }
@@ -29,23 +27,6 @@
 .card-empty-text { margin: 0; color: var(--fg-muted); font-size: var(--font-size-sm); }
 .skeleton-stack { display: grid; gap: var(--space-4); }
 .skeleton-stack .loading-skeleton { display: block; height: 32px; }
-
-/* ---------- Stat card ---------- */
-.stat-card { display: grid; align-content: start; gap: var(--space-1); min-width: 0; padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-card); box-shadow: var(--shadow-xs); }
-.stat-card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
-.stat-card-label { color: var(--fg-muted); font-size: var(--font-size-sm); font-weight: var(--weight-medium); }
-.stat-card-icon { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--neutral-100); color: var(--neutral-600); }
-.stat-card-icon.tone-brand { background: var(--brand-50); color: var(--brand-700); }
-.stat-card-icon.tone-success { background: var(--success-bg); color: var(--success-fg); }
-.stat-card-icon.tone-warning { background: var(--warning-bg); color: var(--warning-fg); }
-.stat-card-icon.tone-danger { background: var(--danger-bg); color: var(--danger-fg); }
-.stat-card-icon.tone-info { background: var(--info-bg); color: var(--info-fg); }
-/* Large figures shrink a little on narrower cards rather than breaking mid-number. */
-.stat-card-value { overflow-wrap: break-word; color: var(--fg-default); font-size: clamp(var(--font-size-2xl), 2.1vw, var(--font-size-3xl)); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: var(--tracking-tight); }
-.stat-card-unit { margin-right: 0.3em; color: var(--fg-muted); font-size: 0.6em; font-weight: var(--weight-medium); letter-spacing: 0; }
-.stat-card-value-text { padding: 3px 0; font-size: var(--font-size-xl); line-height: var(--leading-snug); letter-spacing: 0; }
-.stat-card-value-skeleton { display: block; width: 60%; height: 33px; }
-.stat-card-hint { color: var(--fg-muted); font-size: var(--font-size-sm); }
 
 /* ---------- Progress bar ---------- */
 .progress { display: block; overflow: hidden; height: 6px; border-radius: var(--radius-full); background: var(--neutral-100); }
@@ -262,8 +243,6 @@ td.empty:has(> .empty-state) { padding: 0; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1150px) {
-  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat-grid-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .split-layout { grid-template-columns: minmax(0, 1fr); }
 
 }
@@ -279,10 +258,6 @@ td.empty:has(> .empty-state) { padding: 0; }
   .column-chart-label-long { display: none; }
   .column-chart-label-short { display: inline; }
   .page-stack { gap: var(--space-4); }
-  .stat-grid { gap: var(--space-3); }
-  .stat-card { padding: var(--space-4); }
-  .stat-card-value { font-size: var(--font-size-xl); }
-  .stat-card-hint { font-size: var(--font-size-xs); }
   .card { padding: var(--space-5); }
   .card-flush { padding: 0; }
   .data-toolbar { padding: var(--space-3) var(--space-4); }

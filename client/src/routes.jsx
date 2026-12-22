@@ -9,8 +9,7 @@ import BirdsPage from "./features/birds/BirdsPage.jsx";
 import DashboardPage from "./features/dashboard/DashboardPage.jsx";
 import EggsPage from "./features/eggs/EggsPage.jsx";
 import FeedingPage from "./features/feeding/FeedingPage.jsx";
-import ExpenditurePage from "./features/finance/ExpenditurePage.jsx";
-import IncomePage from "./features/finance/IncomePage.jsx";
+import FinancePage from "./features/finance/FinancePage.jsx";
 import FormulaPage from "./features/formulas/FormulaPage.jsx";
 import MortalityPage from "./features/mortality/MortalityPage.jsx";
 import NotesPage from "./features/notes/NotesPage.jsx";
@@ -32,8 +31,10 @@ export default function AppRoutes() {
       >
         <Route path="/" element={guarded("dashboard", <DashboardPage />)} />
         <Route path="/analysis" element={guarded("analysis", <AnalysisPage />)} />
-        <Route path="/income" element={guarded("income", <IncomePage />)} />
-        <Route path="/expenditure" element={guarded("expenditure", <ExpenditurePage />)} />
+        <Route path="/finance" element={guarded("income", <FinancePage />)} />
+        {/* The old Income and Expenditures pages open Finance on that view, so links and bookmarks keep working. */}
+        <Route path="/income" element={<Navigate to="/finance?type=income" replace />} />
+        <Route path="/expenditure" element={<Navigate to="/finance?type=expense" replace />} />
         <Route path="/birds" element={guarded("birds", <BirdsPage />)} />
         <Route path="/eggs" element={guarded("eggs", <EggsPage />)} />
         <Route path="/mortality" element={guarded("mortality", <MortalityPage />)} />
