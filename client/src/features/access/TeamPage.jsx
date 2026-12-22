@@ -70,10 +70,7 @@ export default function TeamPage() {
     [users],
   );
   const canChange = users.filter((member) => getRole(member.role)?.write.length).length;
-  const roleOptions = [
-    { value: "", label: loading ? "All roles" : `All roles · ${users.length}` },
-    ...ROLES.map((role) => ({ value: role.id, label: loading ? role.label : `${role.label} · ${countByRole[role.id] ?? 0}` })),
-  ];
+  const roleOptions = [{ value: "", label: "All roles" }, ...ROLES.map((role) => ({ value: role.id, label: role.label }))];
 
   // With a role chosen, a new person starts in that role.
   const openAdd = () => editor.openCreate(roleFilter ? { role: roleFilter } : undefined);
