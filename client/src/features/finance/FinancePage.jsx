@@ -242,7 +242,7 @@ export default function FinancePage() {
   const recordButton = (
     <button className="primary-button" type="button" onClick={() => editor.openCreate({ kind: view.kind ?? "income" })}>
       <Plus size={16} aria-hidden="true" />
-      Record entry
+      Record Entry
     </button>
   );
 

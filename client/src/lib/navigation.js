@@ -9,9 +9,9 @@ import {
   CircleDollarSign,
   Egg,
   Home,
-  ShieldCheck,
   Skull,
   Sprout,
+  Users,
   Wheat,
 } from "lucide-react";
 
@@ -41,7 +41,7 @@ export const pages = [
   // Income and expenses share one page; it needs both permissions, which every role has together.
   { area: "income", path: "/finance", label: "Finance", icon: CircleDollarSign, group: "finance", description: "Money coming in and going out, and what the farm keeps." },
   { area: "notes", path: "/notes", label: "Notes", icon: BookOpen, group: "resources", description: "Practical guidance for day-to-day farm work." },
-  { area: "access", path: "/access", label: "Role Access", icon: ShieldCheck, group: "admin", description: "Team members and what each role can see and change." },
+  { area: "access", path: "/team", label: "Team", icon: Users, group: "admin", description: "Who can sign in, and what each role can see and change." },
 ];
 
 export function pageForPath(pathname) {

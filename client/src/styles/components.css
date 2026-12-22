@@ -1224,3 +1224,98 @@ td.numeric .two-line { justify-items: end; }
 @media (max-width: 640px) {
   .finance .table-stack .cause-chip { max-width: 100%; justify-self: start; }
 }
+
+/* Team: people as cards, and what each role can do */
+[data-role="administrator"] { --role-color: var(--brand-600); --role-soft: var(--brand-50); --role-ink: var(--brand-800); }
+[data-role="manager"] { --role-color: var(--blue-500); --role-soft: var(--blue-50); --role-ink: var(--blue-700); }
+[data-role="attendant"] { --role-color: var(--amber-500); --role-soft: var(--amber-50); --role-ink: var(--amber-700); }
+[data-role="finance"] { --role-color: #7c5cd6; --role-soft: #f3effc; --role-ink: #4f36a3; }
+[data-role="viewer"] { --role-color: var(--neutral-400); --role-soft: var(--neutral-100); --role-ink: var(--neutral-700); }
+.team-section-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-5) var(--space-6) var(--space-4); }
+.team-page .card-title { display: flex; align-items: center; gap: 0 var(--space-2); margin: 0; }
+.team-people .team-section-head { align-items: center; }
+.team-people-title { display: grid; gap: 6px; min-width: 0; }
+.team-role-filter { width: 240px; }
+.team-section-head .card-description { max-width: 64ch; margin: var(--space-1) 0 0; }
+.team-summary { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; color: var(--fg-secondary); font-size: var(--font-size-sm); }
+.team-summary span { display: inline-flex; align-items: center; gap: 6px; }
+.team-summary svg { color: var(--fg-muted); }
+.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-5) var(--space-6) var(--space-6); border-top: 1px solid var(--border-color); background: var(--neutral-25); list-style: none; }
+.person-card { position: relative; display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--space-5) var(--space-4) var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-card); box-shadow: 0 1px 2px rgba(16, 40, 27, .05); overflow: hidden; transition: box-shadow var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.person-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--role-color); }
+.person-card:not(.person-add):not(.is-loading):hover { box-shadow: 0 10px 24px -14px rgba(16, 40, 27, .35); transform: translateY(-1px); }
+.person-top { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.person-avatar { display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; background: var(--role-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--role-color) 45%, transparent); color: var(--role-ink); font-size: var(--font-size-sm); font-weight: var(--weight-bold); letter-spacing: .02em; }
+.person-text { display: grid; gap: 2px; min-width: 0; }
+.person-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.person-name strong { overflow: hidden; color: var(--fg-default); font-size: var(--font-size-base); font-weight: var(--weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.person-email { overflow: hidden; color: var(--fg-muted); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
+.person-foot { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; margin-top: auto; padding-top: var(--space-3); border-top: 1px dashed var(--border-color); }
+.role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--role-soft); color: var(--role-ink); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); white-space: nowrap; }
+.role-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--role-color); }
+.person-foot .row-actions { margin-left: auto; }
+.person-card.is-loading { min-height: 140px; padding: var(--space-4); }
+.person-card.is-loading::before { display: none; }
+.person-card.is-loading .loading-skeleton { display: block; flex: 1; border-radius: var(--radius-md); }
+.person-add { padding: 0; border: 1.5px dashed var(--neutral-300); background: transparent; box-shadow: none; transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard); }
+.person-add::before { display: none; }
+.person-add:hover { border-color: var(--brand-500); background: var(--brand-50); }
+.person-add button { display: flex; align-items: center; gap: var(--space-3); width: 100%; height: 100%; min-height: 128px; padding: var(--space-4); border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.person-add button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
+.person-add button > span:last-child { display: grid; gap: 2px; color: var(--fg-muted); font-size: var(--font-size-xs); line-height: var(--leading-normal); }
+.person-add strong { color: var(--brand-700); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); }
+.person-add-icon { display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; background: var(--brand-100); color: var(--brand-700); }
+/* The permissions table */
+.access-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 6px 0 0; padding: 0; color: var(--fg-secondary); font-size: var(--font-size-xs); list-style: none; }
+.access-legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.access-mark { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+.access-legend .access-mark { width: 20px; height: 20px; }
+.is-change > .access-mark { background: var(--brand-100); color: var(--brand-800); }
+.is-view > .access-mark { background: var(--neutral-100); color: var(--neutral-700); box-shadow: inset 0 0 0 1px var(--neutral-200); }
+.is-none > .access-mark { color: var(--neutral-300); }
+.access-matrix-wrap { padding: 0 var(--space-6) var(--space-5); }
+.access-matrix { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.access-matrix .access-page-col { width: 21%; }
+/* Undo the general table look: no grey header band, no row backgrounds (they would hide the chosen column's tint). */
+.access-matrix thead { position: static; background: transparent; }
+.access-matrix th, .access-matrix td { border: 0; }
+.access-matrix th:first-child, .access-matrix td:first-child { padding-left: var(--space-2); }
+.access-matrix th:last-child, .access-matrix td:last-child { padding-right: var(--space-2); }
+.access-matrix tbody tr, .access-matrix tbody tr:hover { background: transparent; }
+.access-matrix tbody tr:not(.access-group) > * { border-top: 1px solid var(--border-color-subtle); }
+.access-matrix .access-group + tr > * { border-top: 0; }
+.access-matrix col.is-selected { background: color-mix(in srgb, var(--role-soft) 85%, transparent); }
+.access-matrix thead th { padding: var(--space-3) var(--space-2); border-bottom: 1px solid var(--border-color); font-weight: var(--weight-regular, 400); text-align: center; vertical-align: bottom; }
+.access-matrix thead th:first-child { text-align: left; }
+.access-role { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); white-space: nowrap; }
+.access-role i { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--role-color); }
+.access-role-count { display: block; margin-top: 2px; color: var(--fg-muted); font-size: var(--font-size-xs); }
+.access-matrix th.is-selected .access-role { color: var(--role-ink); }
+.access-group th { padding: var(--space-4) var(--space-2) 6px; color: var(--fg-muted); font-size: 11px; font-weight: var(--weight-semibold); letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.access-matrix tbody th[scope="row"] { padding: 5px var(--space-2); border-radius: var(--radius-sm) 0 0 var(--radius-sm); font-weight: var(--weight-medium); text-align: left; }
+.access-page { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-default); font-size: var(--font-size-sm); }
+.access-page svg { flex: 0 0 auto; color: var(--fg-muted); }
+.access-matrix td { padding: 5px var(--space-2); text-align: center; }
+.access-matrix tbody tr:not(.access-group):hover > * { background: color-mix(in srgb, var(--neutral-100) 70%, transparent); }
+.access-by-role { display: none; }
+.role-pages { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.role-pages li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: var(--font-size-xs); font-weight: var(--weight-medium); white-space: nowrap; }
+.role-pages li.is-change { background: var(--brand-50); box-shadow: inset 0 0 0 1px rgba(47, 138, 87, .2); color: var(--brand-800); }
+.role-pages li.is-view { background: var(--neutral-100); color: var(--fg-secondary); }
+.role-preview { display: grid; gap: var(--space-2); margin-top: calc(-1 * var(--space-1)); }
+.role-preview-label { color: var(--fg-muted); font-size: var(--font-size-xs); font-weight: var(--weight-medium); }
+@media (max-width: 1200px) {
+  .access-matrix .access-page-col { width: 18%; }
+  .access-matrix thead .access-role { flex-direction: column; gap: 4px; white-space: normal; text-align: center; }
+}
+@media (max-width: 760px) {
+  .team-section-head { padding: var(--space-4) var(--space-4) var(--space-3); }
+  .team-role-filter { width: 100%; }
+  .people-grid { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .access-legend .is-none { display: none; }
+  .access-matrix-wrap { display: none; }
+  .access-by-role { display: grid; gap: var(--space-3); margin: 0; padding: 0 var(--space-4) var(--space-4); list-style: none; }
+  .access-by-role > li { padding: var(--space-4); border: 1px solid var(--border-color); border-left: 3px solid var(--role-color); border-radius: var(--radius-lg); }
+  .access-by-role-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+  .access-by-role > li > p { margin: var(--space-1) 0 var(--space-3); color: var(--fg-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
+}

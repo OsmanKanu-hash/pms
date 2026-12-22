@@ -1,4 +1,4 @@
-// Add / edit form for a team member, shown in the Role Access dialog.
+// Add / edit form for a team member, shown in the Team page dialog.
 // The email is the sign-in name and cannot be changed afterwards; leave the
 // password blank when editing to keep the current one.
 import { Eye, EyeOff } from "lucide-react";
@@ -8,6 +8,7 @@ import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
 import Select from "../../components/Select.jsx";
+import RolePages from "./RolePages.jsx";
 
 export default function UserForm({ editor, isSelf }) {
   const { values, field, fieldErrors: errors, isEditing } = editor;
@@ -45,6 +46,12 @@ export default function UserForm({ editor, isSelf }) {
         <Field label="Role" error={errors.role} hint={roleHint} full>
           <Select label="Role" value={values.role} onChange={field("role")} options={ROLES.map((item) => ({ value: item.id, label: item.label }))} />
         </Field>
+        {role && (
+          <div className="full role-preview">
+            <span className="role-preview-label">{isSelf && isEditing ? "With this role you open" : "With this role they open"}</span>
+            <RolePages role={role} />
+          </div>
+        )}
       </div>
       <FormActions onCancel={editor.close} isSaving={editor.isSaving} submitLabel={isEditing ? "Save changes" : "Add team member"} />
     </form>

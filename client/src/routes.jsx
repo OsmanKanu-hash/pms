@@ -3,7 +3,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import LoginPage from "./auth/LoginPage.jsx";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
-import RoleAccessPage from "./features/access/RoleAccessPage.jsx";
+import TeamPage from "./features/access/TeamPage.jsx";
 import AnalysisPage from "./features/analysis/AnalysisPage.jsx";
 import BirdsPage from "./features/birds/BirdsPage.jsx";
 import DashboardPage from "./features/dashboard/DashboardPage.jsx";
@@ -42,7 +42,9 @@ export default function AppRoutes() {
         <Route path="/feeding" element={guarded("feeding", <FeedingPage />)} />
         <Route path="/formula" element={guarded("formula", <FormulaPage />)} />
         <Route path="/notes" element={guarded("notes", <NotesPage />)} />
-        <Route path="/access" element={guarded("access", <RoleAccessPage />)} />
+        <Route path="/team" element={guarded("access", <TeamPage />)} />
+        {/* The page used to be Role Access at /access; old links and bookmarks open Team. */}
+        <Route path="/access" element={<Navigate to="/team" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
