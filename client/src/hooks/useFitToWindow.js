@@ -1,4 +1,4 @@
-// Window-sized record pages (Birds, Eggs): on a wide, tall enough window the
+// Window-sized record pages (Birds, Eggs, Mortality, Vaccines, Feeding, Formula): on a wide, tall enough window the
 // page fills it exactly and its table shows only the rows that fit, paging
 // through the rest, so nothing scrolls. The page gets the "is-fit" class and
 // an inline height; the layout rules are under .record-page.is-fit in
@@ -13,15 +13,17 @@
 // fit is { height, marginBottom } or null (narrow or short windows scroll as
 // usual); rowsThatFit is a number while fitting, otherwise null. watch re-measures
 // when it changes (e.g. once loading ends and the page has its real layout).
+// minRows is the fewest rows the table shows while fitting (4 unless a page
+// asks otherwise; the layout leaves room for 4 on the shortest window that fits).
 import { useLayoutEffect, useRef, useState } from "react";
 
 const MIN_WIDTH = 1201; // narrower, the side cards move under the table
-const MIN_HEIGHT = 560; // room for the totals and about three rows
+const MIN_HEIGHT = 560; // room for the totals and four rows (with the short-window spacing)
 const BOTTOM_GAP = 20;
-const MIN_ROWS = 3;
+const MIN_ROWS = 4;
 export const ROW_HEIGHT = 64; // a table row, as styled in components.css (.record-table)
 
-export function useFitToWindow(watch) {
+export function useFitToWindow(watch, { minRows = MIN_ROWS } = {}) {
   const pageRef = useRef(null);
   const areaRef = useRef(null);
   const [fit, setFit] = useState(null);
@@ -49,14 +51,16 @@ export function useFitToWindow(watch) {
     const area = areaRef.current;
     if (!fit || !area) return setRows(null);
     const count = () => {
-      const head = area.querySelector("thead")?.offsetHeight ?? 44;
-      setRows(Math.max(MIN_ROWS, Math.floor((area.clientHeight - head) / ROW_HEIGHT)));
+      // Room above the first row: the header and any border above the table.
+      const body = area.querySelector("tbody");
+      const head = body ? body.getBoundingClientRect().top - area.getBoundingClientRect().top : 44;
+      setRows(Math.max(minRows, Math.floor((area.clientHeight - head) / ROW_HEIGHT)));
     };
     count();
     const observer = new ResizeObserver(count);
     observer.observe(area);
     return () => observer.disconnect();
-  }, [fit]);
+  }, [fit, minRows]);
 
   return [pageRef, areaRef, fit, fit ? rows : null];
 }

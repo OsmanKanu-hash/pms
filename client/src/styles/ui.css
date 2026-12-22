@@ -93,9 +93,6 @@ td.empty { padding: var(--space-8) var(--space-4); color: var(--fg-muted); text-
 td.empty:has(> .empty-state) { padding: 0; }
 .skeleton-row .loading-skeleton { display: block; width: 70%; height: 16px; }
 .skeleton-row td.actions-cell .loading-skeleton { width: 64px; margin-left: auto; }
-/* A batch in a table: type badge with its arrival date beside it. */
-.batch-cell { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
-.batch-cell-date { color: var(--fg-muted); font-size: var(--font-size-sm); white-space: nowrap; }
 .cell-strong { color: var(--fg-default); font-weight: var(--weight-semibold); }
 .cell-muted { color: var(--fg-muted); }
 .cell-danger { color: var(--danger-fg); font-weight: var(--weight-medium); }

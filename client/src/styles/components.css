@@ -335,15 +335,9 @@
 .dashboard .kpi-row > .kpi-card { padding-right: var(--space-2); }
 
 /* ---------- Formulas: mix ---------- */
-.formula-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; gap: var(--space-6); }
 .mix-bar { display: flex; overflow: hidden; height: 12px; margin-bottom: var(--space-5); border-radius: var(--radius-full); background: var(--neutral-100); }
 .mix-bar > span { display: block; height: 100%; }
 .mix-bar > span + span { border-left: 2px solid var(--surface-card); }
-.mix-legend { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.mix-legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); font-size: var(--font-size-base); }
-.mix-legend i { width: 10px; height: 10px; border-radius: 3px; }
-.mix-legend span { overflow: hidden; color: var(--fg-secondary); text-overflow: ellipsis; white-space: nowrap; }
-.mix-legend strong { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .mix-editor { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 .mix-editor legend { margin-bottom: var(--space-2); padding: 0; }
 .mix-head, .mix-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 40px; align-items: center; gap: var(--space-2); }
@@ -939,26 +933,26 @@ td.numeric .two-line { justify-items: end; }
 .cause-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 220px; padding: 3px 10px 3px 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--cause-color) 9%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cause-color) 22%, transparent); color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
 .cause-chip::before { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--cause-color); content: ""; }
 .mortality .record-table td.numeric .two-line { gap: 4px; }
-:is(.mortality, .feeding) .donut-chart-legend li { padding: 3px 6px; }
-:is(.mortality, .feeding) .donut-chart-name { min-width: 0; }
-:is(.mortality, .feeding) .donut-chart-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.mortality, .feeding) .donut-chart { grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); }
-:is(.mortality, .feeding) .donut-chart-ring { width: 100px; }
-:is(.mortality, .feeding) .donut-chart-legend li { grid-template-columns: auto minmax(0, 1fr); }
-:is(.mortality, .feeding) .donut-chart-name strong { font-size: 13px; }
+:is(.mortality, .feeding, .formulas) .donut-chart-legend li { padding: 3px 6px; }
+:is(.mortality, .feeding, .formulas) .donut-chart-name { min-width: 0; }
+:is(.mortality, .feeding, .formulas) .donut-chart-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.mortality, .feeding, .formulas) .donut-chart { grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); }
+:is(.mortality, .feeding, .formulas) .donut-chart-ring { width: 100px; }
+:is(.mortality, .feeding, .formulas) .donut-chart-legend li { grid-template-columns: auto minmax(0, 1fr); }
+:is(.mortality, .feeding, .formulas) .donut-chart-name strong { font-size: 13px; }
 @media (min-width: 1201px) and (max-width: 1400px) {
   .cause-chip { max-width: 170px; }
 }
 /* Smaller laptops: a smaller ring leaves room for the cause names. */
 @media (min-width: 1201px) and (max-width: 1400px) {
-  :is(.mortality, .feeding) .donut-chart { grid-template-columns: 80px minmax(0, 1fr); gap: var(--space-2); }
-  :is(.mortality, .feeding) .donut-chart-ring { width: 80px; }
-  :is(.mortality, .feeding) .donut-chart-center strong { font-size: var(--font-size-sm); }
-  :is(.mortality, .feeding) .donut-chart-center span { display: none; }
-  :is(.mortality, .feeding) .donut-chart-legend li { gap: 6px; padding-inline: 4px; }
+  :is(.mortality, .feeding, .formulas) .donut-chart { grid-template-columns: 80px minmax(0, 1fr); gap: var(--space-2); }
+  :is(.mortality, .feeding, .formulas) .donut-chart-ring { width: 80px; }
+  :is(.mortality, .feeding, .formulas) .donut-chart-center strong { font-size: var(--font-size-sm); }
+  :is(.mortality, .feeding, .formulas) .donut-chart-center span { display: none; }
+  :is(.mortality, .feeding, .formulas) .donut-chart-legend li { gap: 6px; padding-inline: 4px; }
 }
-:is(.mortality, .feeding) .donut-chart-name { line-height: 1.15; }
-:is(.mortality, .feeding) .donut-chart-legend { gap: 0; }
+:is(.mortality, .feeding, .formulas) .donut-chart-name { line-height: 1.15; }
+:is(.mortality, .feeding, .formulas) .donut-chart-legend { gap: 0; }
 .more-link { display: inline-block; margin-top: var(--space-2); color: var(--brand-700); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); text-decoration: none; }
 .more-link:hover { text-decoration: underline; }
 @media (max-width: 640px) {
@@ -1071,7 +1065,7 @@ td.numeric .two-line { justify-items: end; }
 }
 /* Feeding: the ring is small by default (shared with Mortality), so its words
    under the total are hidden; tall, wide windows get the full-size ring. */
-.feeding .donut-chart-center span { display: none; }
+:is(.feeding, .formulas) .donut-chart-center span { display: none; }
 @media (min-width: 1501px) and (min-height: 900px) {
   .feeding .donut-chart { grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-4); }
   .feeding .donut-chart-ring { width: 140px; }
@@ -1080,4 +1074,75 @@ td.numeric .two-line { justify-items: end; }
 /* Phones: the daily feed reads from the start like the other values. */
 @media (max-width: 640px) {
   .feeding .table-stack .feed-total { justify-items: start; }
+}
+
+/* Formula: the formulas table */
+.formulas .record-list-head .search-input { flex: 0 1 260px; }
+.formula-pick { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; max-width: 100%; min-height: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.formula-pick-icon { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--brand-50); box-shadow: inset 0 0 0 1px rgba(47, 138, 87, .16); color: var(--brand-700); transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.formula-pick:hover strong { color: var(--brand-800); text-decoration: underline; text-underline-offset: 3px; }
+.formula-pick[aria-pressed="true"] .formula-pick-icon { background: var(--brand-600, var(--brand-700)); box-shadow: none; color: #fff; }
+.formula-pick:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 3px; border-radius: 8px; }
+.formulas .record-table tbody tr:has(.formula-pick[aria-pressed="true"]) { background: color-mix(in srgb, var(--brand-50) 75%, #fff); box-shadow: inset 3px 0 0 var(--brand-500); }
+.formula-mix { display: grid; gap: 6px; min-width: 0; }
+.formula-mix .mix-bar { height: 10px; margin: 0; }
+.formula-mix-text { overflow: hidden; color: var(--fg-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
+.formulas .two-line strong .type-dot { margin-right: 6px; }
+/* The mix column takes the room left (above phone size). */
+@media (min-width: 641px) {
+  .formulas .record-table td:nth-child(2) { width: 100%; max-width: 0; }
+  .formulas .record-table td:first-child { max-width: 240px; }
+}
+
+/* Formula: ingredient use across formulas */
+.ingredient-use-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ingredient-use-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 44px; padding: 4px var(--space-3); border-radius: var(--radius-md); background: var(--neutral-50); box-shadow: inset 3px 0 0 var(--ingredient-color); }
+.ingredient-use-text { display: grid; min-width: 0; line-height: 1.25; }
+.ingredient-use-text strong { overflow: hidden; color: var(--fg-default); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
+.ingredient-use-text span { color: var(--fg-muted); font-size: var(--font-size-xs); }
+.ingredient-use-list .type-dot { background: var(--ingredient-color); }
+.ingredient-use-rate { display: grid; justify-items: end; gap: 4px; }
+.ingredient-use-rate strong { color: var(--fg-default); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.ingredient-use-rate .feed-bar i { background: var(--ingredient-color); }
+
+/* Phones: the formula name and its actions share the first line; the mix spans the card. */
+@media (max-width: 640px) {
+  .formulas .record-list-head { flex-wrap: wrap; }
+  .formulas .record-list-head .search-input { flex: 1 1 100%; max-width: none; }
+  .formulas .table-stack td:nth-child(2) { grid-column: 1 / -1; }
+  .formulas .table-stack .age-chip { justify-self: start; }
+}
+/* Formula: in a 100 kg mix the kilograms are the shares, so the legend shows
+   each ingredient and its kilograms on one line. */
+.formulas .donut-chart-share { display: none; }
+.formulas .donut-chart-name { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.formulas .donut-chart-name span { flex: none; font-size: var(--font-size-xs); }
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .formulas .donut-chart { grid-template-columns: 72px minmax(0, 1fr); }
+  .formulas .donut-chart-ring { width: 72px; }
+  .formulas .donut-chart-name strong { font-size: 12.5px; }
+}
+/* A long ingredient name keeps its full width; its kilograms move under it instead. */
+.formulas .donut-chart-name { flex-wrap: wrap; row-gap: 0; }
+.formulas .donut-chart-name strong { overflow: visible; text-overflow: clip; }
+/* Phones: the mix needs no label, its ingredient list wraps in full, and the
+   count (which the list already shows) is left out. */
+@media (max-width: 640px) {
+  .formulas .table-stack td:nth-child(2)::before { display: none; }
+  .formulas .table-stack td:nth-child(3) { display: none; }
+  .formulas .table-stack .formula-mix-text { white-space: normal; }
+}
+
+/* Short windows: tighter spacing on window-sized record pages, so the table
+   always has room for at least four rows. */
+@media (max-height: 800px) {
+  .record-page.is-fit { gap: var(--space-3); }
+  .record-page.is-fit .headline-stats .metric-card { padding-top: 10px; padding-bottom: 10px; }
+  /* Eggs: the batch list keeps to two rows, leaving the chart above it its full height. */
+  .eggs.is-fit .record-aside > .card:last-child .upcoming-box { max-height: calc(2 * 58px); }
+  .record-page.is-fit .headline-stats .metric-card-icon { top: var(--space-3); }
+  .record-page.is-fit .headline-stats .metric-card-change { margin-top: 0; }
+  .record-page.is-fit .record-list-head { padding-top: var(--space-3); }
+  .record-page.is-fit .record-list .data-toolbar { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .record-page.is-fit .record-list .pagination { padding-top: var(--space-2); padding-bottom: var(--space-2); }
 }
