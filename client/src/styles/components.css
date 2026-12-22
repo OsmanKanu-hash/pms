@@ -395,37 +395,8 @@
 .role-item p { margin: var(--space-1) 0 0; color: var(--fg-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
 .role-item .role-item-access { color: var(--fg-secondary); font-size: var(--font-size-xs); }
 
-/* ---------- Vaccines: checklist ---------- */
-.vaccine-list { margin: 0; padding: 0; list-style: none; }
-.vaccine-list[aria-busy="true"] { cursor: progress; }
-.vaccine-item + .vaccine-item { border-top: 1px solid var(--border-color); }
-.vaccine-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; gap: var(--space-2) var(--space-4); padding: var(--space-4) var(--space-6); color: var(--fg-default); font-size: var(--font-size-base); font-weight: var(--weight-regular); }
-label.vaccine-row { cursor: pointer; }
-label.vaccine-row:hover { background: var(--surface-hover); }
-.vaccine-row:has(input:disabled) { cursor: default; }
-.vaccine-check { display: grid; place-items: center; height: 22px; color: var(--fg-subtle); }
-.vaccine-check input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--action-primary); cursor: inherit; }
-.status-done .vaccine-check { color: var(--success-solid); }
-.vaccine-body { display: grid; gap: 2px; min-width: 0; }
-.vaccine-name { font-weight: var(--weight-semibold); line-height: 22px; }
-.vaccine-note { color: var(--fg-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
-.vaccine-meta { display: grid; justify-items: end; gap: var(--space-1); text-align: right; }
-.vaccine-due { color: var(--fg-muted); font-size: var(--font-size-sm); white-space: nowrap; }
-.vaccine-age { color: var(--fg-secondary); font-weight: var(--weight-medium); }
-.status-overdue .vaccine-due { color: var(--danger-fg); }
-.status-done .vaccine-name { color: var(--fg-secondary); }
+/* ---------- Vaccines: the checklist progress bar ---------- */
 .checklist-progress .progress { width: 120px; }
-.checklist-skeleton { padding: var(--space-5) var(--space-6); }
-.checklist-skeleton .loading-skeleton { height: 44px; }
-
-/* All batches overview beside the checklist. */
-.batch-status-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.batch-status { display: grid; gap: var(--space-2); width: 100%; min-height: 0; padding: var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--surface-card); color: var(--fg-default); text-align: left; font-weight: var(--weight-regular); }
-.batch-status:hover { border-color: var(--border-color-strong); background: var(--surface-hover); }
-.batch-status[aria-pressed="true"] { border-color: var(--action-primary); background: var(--brand-50); box-shadow: inset 3px 0 0 var(--action-primary); }
-.batch-status .batch-cell { flex-wrap: nowrap; }
-.batch-status-progress { display: flex; align-items: center; gap: var(--space-2); color: var(--fg-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
-.batch-status-progress .progress { flex: 1; }
 
 @media (max-width: 1150px) {
   .overview-main { grid-template-columns: minmax(0, 1fr); }
@@ -437,9 +408,6 @@ label.vaccine-row:hover { background: var(--surface-hover); }
   .mix-head, .mix-row { grid-template-columns: minmax(0, 1fr) 96px 40px; }
   .note-article { padding: var(--space-5); }
 
-  .vaccine-row { grid-template-columns: 24px minmax(0, 1fr); padding: var(--space-4) var(--space-5); }
-  .vaccine-meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-items: start; text-align: left; }
-  .vaccine-due { white-space: normal; }
   .checklist-progress .progress { flex: 1; width: auto; }
 
 }
@@ -752,56 +720,12 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .record-list-head .card-title { margin: 0; }
 .record-list .data-toolbar { border-bottom: 0; }
 
-/* Cards / Table switch */
-.view-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--neutral-100); box-shadow: inset 0 1px 2px rgba(23, 27, 24, .06); }
-.view-switch button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--fg-secondary); font-size: var(--font-size-sm); font-weight: var(--weight-medium); cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
-.view-switch button:hover { color: var(--fg-default); }
-.view-switch button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(19, 59, 39, .16); color: var(--brand-800); }
-.view-switch button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
-
-/* Batch cards */
-.batch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-4); padding: var(--space-1) var(--space-5) var(--space-5); }
-.batch-grid-empty { padding: 0 var(--space-5) var(--space-5); }
-.batch-card-skeleton { display: block; height: 240px; border-radius: var(--radius-xl); }
-.batch-card {
-  position: relative; display: flex; flex-direction: column; gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--border-color-subtle); border-radius: var(--radius-xl);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--type-color) 7%, #fff) 0%, #fff 42%);
-  box-shadow: 0 1px 2px rgba(23, 27, 24, .04);
-  transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
-}
-.batch-card::before { position: absolute; inset: 0 auto 0 0; width: 4px; border-radius: var(--radius-xl) 0 0 var(--radius-xl); background: var(--type-color); content: ""; }
-.batch-card:hover { border-color: color-mix(in srgb, var(--type-color) 30%, var(--border-color-subtle)); box-shadow: 0 14px 28px -18px rgba(19, 59, 39, .38); transform: translateY(-2px); }
-.batch-card-head { display: flex; align-items: center; gap: var(--space-3); }
-.batch-card-title { flex: 1 1 auto; min-width: 0; }
-.batch-card-title h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--fg-default); font-size: var(--font-size-md, 16px); font-weight: var(--weight-semibold); line-height: 1.25; }
-.batch-card-title p { margin: 2px 0 0; overflow: hidden; color: var(--fg-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
-.batch-card-head .row-actions { flex: 0 0 auto; margin-right: -6px; }
-.batch-card-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px var(--space-2); margin: 0; }
-.batch-card-count strong { color: var(--fg-default); font-size: 28px; font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1; }
-.batch-card-count span { color: var(--fg-muted); font-size: var(--font-size-sm); }
-.batch-card-survival { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--space-2); align-items: baseline; color: var(--fg-secondary); font-size: var(--font-size-xs); }
-.batch-card-survival strong { color: var(--fg-default); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
-.batch-card-meter { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 999px; background: var(--neutral-100); }
-.batch-card-meter i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--type-color) 70%, #fff), var(--type-color)); }
-.batch-card-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
-.batch-card-facts div { min-width: 0; padding: var(--space-2); border-radius: var(--radius-md); background: var(--neutral-50); }
-.batch-card-facts dt { color: var(--fg-muted); font-size: 11px; font-weight: var(--weight-medium); letter-spacing: .02em; text-transform: uppercase; }
-.batch-card-facts dd { margin: 3px 0 0; overflow: hidden; color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
-.batch-card-facts dd.is-danger { color: var(--red-700); }
-.batch-card-next { display: flex; align-items: center; gap: 6px; margin: auto 0 0; padding-top: var(--space-3); border-top: 1px dashed var(--border-color); color: var(--fg-muted); font-size: var(--font-size-xs); }
-.batch-card-next svg { flex: 0 0 auto; color: var(--brand-600); }
-.batch-card-next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The table keeps each cell on one line, with tighter gaps (above phone size, where rows become cards). */
 @media (min-width: 641px) {
   .record-list td { white-space: nowrap; }
   .record-list th, .record-list td { padding-inline: 12px; }
   .record-list th:first-child, .record-list td:first-child { padding-left: var(--space-5); }
 }
-.alive-cell { color: var(--fg-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
-.alive-cell strong { font-size: var(--font-size-base); }
-.birds .donut-chart { gap: var(--space-3); }
+.record-page .donut-chart { gap: var(--space-3); }
 
 /* Growth stage, in the cards and the table */
 .stage-chip { display: inline-block; max-width: 100%; padding: 1px 8px; overflow: hidden; border-radius: 999px; background: var(--brand-50); box-shadow: inset 0 0 0 1px rgba(47, 138, 87, .16); color: var(--brand-800); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); line-height: 1.6; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
@@ -822,7 +746,6 @@ label.vaccine-row:hover { background: var(--surface-hover); }
 .upcoming-when { color: var(--fg-secondary); font-weight: var(--weight-semibold); }
 .upcoming-when.is-soon { color: var(--amber-700); }
 
-@media (prefers-reduced-motion: reduce) { .batch-card, .batch-card:hover { transition: none; transform: none; } }
 @media (max-width: 1400px) {
   .survival-cell-bar { display: none; }
 }
@@ -848,8 +771,6 @@ label.vaccine-row:hover { background: var(--surface-hover); }
   .headline-stats .metric-card-icon svg { width: 20px; height: 20px; }
   .headline-stats .metric-card-label, .headline-stats .metric-card-value { padding-right: 42px; }
   .record-list-head { padding: var(--space-4) var(--space-4) 0; }
-  .batch-grid { grid-template-columns: minmax(0, 1fr); padding: var(--space-1) var(--space-4) var(--space-4); }
-  .batch-grid-empty { padding: 0 var(--space-4) var(--space-4); }
 }
 @media (max-width: 640px) {
   .record-list .survival-cell { display: flex; justify-content: flex-start; }
@@ -861,7 +782,6 @@ label.vaccine-row:hover { background: var(--surface-hover); }
   .headline-stats .metric-card-label, .headline-stats .metric-card-value { padding-right: 0; }
   .headline-stats .metric-card-change { white-space: normal; }
   .record-list-head .card-title-note { display: none; }
-  .view-switch button { padding: 4px 10px; }
 }
 
 /* The table on a record page */
@@ -893,12 +813,12 @@ td.numeric .two-line { justify-items: end; }
 .survival-cell .survival-cell-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 65%, #fff), var(--tone)); }
 .death-pill { display: inline-block; min-width: 34px; padding: 2px 10px; border-radius: 999px; background: var(--red-50); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red-500) 18%, transparent); color: var(--red-700); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); text-align: center; font-variant-numeric: tabular-nums; }
 
-/* Flock mix, compact: the ring beside its legend */
-.birds .donut-chart { grid-template-columns: 116px minmax(0, 1fr); align-items: center; justify-items: stretch; gap: var(--space-4); }
-.birds .donut-chart-ring { width: 116px; }
-.birds .donut-chart-center strong { font-size: var(--font-size-md); }
-.birds .donut-chart-center span { font-size: 10px; }
-.birds .donut-chart-legend li { gap: var(--space-2); padding: 6px; }
+/* A ring chart on a record page (flock mix, causes), compact: the ring beside its legend */
+.record-page .donut-chart { grid-template-columns: 116px minmax(0, 1fr); align-items: center; justify-items: stretch; gap: var(--space-4); }
+.record-page .donut-chart-ring { width: 116px; }
+.record-page .donut-chart-center strong { font-size: var(--font-size-md); }
+.record-page .donut-chart-center span { font-size: 10px; }
+.record-page .donut-chart-legend li { gap: var(--space-2); padding: 6px; }
 
 /* Window-sized (see hooks/useFitToWindow.js): the table and the side
    cards take the height left under the totals; the table shows the rows that
@@ -922,8 +842,8 @@ td.numeric .two-line { justify-items: end; }
   .record-page .record-aside > .card { padding: var(--space-4); }
   .record-page .record-aside .card-header { margin-bottom: var(--space-3); }
 }
-.birds .donut-chart-name { flex-direction: column; justify-content: center; gap: 0; line-height: 1.25; }
-.birds .donut-chart-name span { font-size: var(--font-size-xs); }
+.record-page .donut-chart-name { flex-direction: column; justify-content: center; gap: 0; line-height: 1.25; }
+.record-page .donut-chart-name span { font-size: var(--font-size-xs); }
 /* Laptops: survival shows as a coloured dot and the figure (no bar), and the
    table's gaps tighten, so every column fits without sideways scrolling. */
 @media (max-width: 1500px) {
@@ -948,20 +868,20 @@ td.numeric .two-line { justify-items: end; }
   .record-layout { grid-template-columns: minmax(0, 1fr) 276px; }
 }
 @media (min-width: 1201px) and (max-width: 1300px) {
-  .birds .donut-chart { grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-3); }
-  .birds .donut-chart-ring { width: 92px; }
-  .birds .donut-chart-center strong { font-size: var(--font-size-sm); }
-  .birds .donut-chart-share { min-width: 0; }
+  .record-page .donut-chart { grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-3); }
+  .record-page .donut-chart-ring { width: 92px; }
+  .record-page .donut-chart-center strong { font-size: var(--font-size-sm); }
+  .record-page .donut-chart-share { min-width: 0; }
 }
 @media (min-width: 1201px) and (max-width: 1500px) {
-  .birds .donut-chart { grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); }
-  .birds .donut-chart-ring { width: 100px; }
-  .birds .donut-chart-share { min-width: 0; }
+  .record-page .donut-chart { grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); }
+  .record-page .donut-chart-ring { width: 100px; }
+  .record-page .donut-chart-share { min-width: 0; }
 }
 @media (min-width: 1201px) and (max-width: 1300px) {
   .record-layout { grid-template-columns: minmax(0, 1fr) 250px; }
-  .birds .donut-chart { grid-template-columns: 88px minmax(0, 1fr); }
-  .birds .donut-chart-ring { width: 88px; }
+  .record-page .donut-chart { grid-template-columns: 88px minmax(0, 1fr); }
+  .record-page .donut-chart-ring { width: 88px; }
 }
 /* Tablets and phones: no survival key in the header (the dot and figure stay), and stacked rows read left to right. */
 @media (max-width: 760px) {
@@ -1013,4 +933,151 @@ td.numeric .two-line { justify-items: end; }
 }
 @media (max-width: 640px) {
   .record-list .bird-batch-icon { display: none; }
+}
+
+/* Mortality: the cause, with a dot in its colour from the ring chart */
+.cause-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 220px; padding: 3px 10px 3px 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--cause-color) 9%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cause-color) 22%, transparent); color: var(--fg-default); font-size: var(--font-size-sm); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+.cause-chip::before { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--cause-color); content: ""; }
+.mortality .record-table td.numeric .two-line { gap: 4px; }
+:is(.mortality, .feeding) .donut-chart-legend li { padding: 3px 6px; }
+:is(.mortality, .feeding) .donut-chart-name { min-width: 0; }
+:is(.mortality, .feeding) .donut-chart-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.mortality, .feeding) .donut-chart { grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); }
+:is(.mortality, .feeding) .donut-chart-ring { width: 100px; }
+:is(.mortality, .feeding) .donut-chart-legend li { grid-template-columns: auto minmax(0, 1fr); }
+:is(.mortality, .feeding) .donut-chart-name strong { font-size: 13px; }
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .cause-chip { max-width: 170px; }
+}
+/* Smaller laptops: a smaller ring leaves room for the cause names. */
+@media (min-width: 1201px) and (max-width: 1400px) {
+  :is(.mortality, .feeding) .donut-chart { grid-template-columns: 80px minmax(0, 1fr); gap: var(--space-2); }
+  :is(.mortality, .feeding) .donut-chart-ring { width: 80px; }
+  :is(.mortality, .feeding) .donut-chart-center strong { font-size: var(--font-size-sm); }
+  :is(.mortality, .feeding) .donut-chart-center span { display: none; }
+  :is(.mortality, .feeding) .donut-chart-legend li { gap: 6px; padding-inline: 4px; }
+}
+:is(.mortality, .feeding) .donut-chart-name { line-height: 1.15; }
+:is(.mortality, .feeding) .donut-chart-legend { gap: 0; }
+.more-link { display: inline-block; margin-top: var(--space-2); color: var(--brand-700); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); text-decoration: none; }
+.more-link:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .record-list .cause-chip { justify-self: start; }
+}
+/* Short windows: the side cards drop the line under their titles, to make room for their content. */
+@media (max-height: 760px) {
+  .record-page.is-fit .record-aside .card-description { display: none; }
+}
+
+/* Vaccines: the checklist table */
+.vaccine-tick { display: grid; place-items: center; width: 28px; color: var(--fg-subtle); }
+.vaccine-tick input { width: 19px; height: 19px; min-height: 0; margin: 0; cursor: pointer; }
+.vaccine-tick input:disabled { cursor: progress; }
+.vaccine-tick.is-done { color: var(--success-solid); }
+.vaccine-cell strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vaccine-cell > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.age-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--neutral-100); color: var(--fg-secondary); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); white-space: nowrap; }
+.status-cell .badge { justify-self: start; }
+.status-cell.is-overdue > span:last-child { color: var(--red-700); font-weight: var(--weight-medium); }
+.status-cell.is-due > span:last-child { color: var(--amber-700); }
+.vaccines .record-table tbody tr:has(.status-cell.is-done) .vaccine-cell strong { color: var(--fg-secondary); }
+.vaccines .record-list-head .checklist-progress { display: flex; align-items: center; gap: var(--space-3); color: var(--fg-muted); font-size: var(--font-size-sm); }
+.vaccines .record-list-head .checklist-progress strong { color: var(--fg-default); }
+.vaccines .record-table[aria-busy="true"] { cursor: progress; }
+/* The vaccine column takes the room left and its note is cut short with "…" (above phone size). */
+@media (min-width: 641px) {
+  .vaccines .record-table td:nth-child(2) { width: 100%; max-width: 0; }
+  .vaccines .record-table th:first-child, .vaccines .record-table td:first-child { width: 1%; }
+}
+
+/* Vaccines: choosing a batch in "All batches" */
+.batch-week:has(.batch-pick) { padding: 0; }
+.batch-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: 6px var(--space-3) 6px var(--space-4); border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
+.batch-pick:hover { background: var(--neutral-100); }
+.batch-pick[aria-pressed="true"] { background: var(--brand-50); box-shadow: inset 0 0 0 1.5px var(--brand-400); }
+.batch-pick:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.type-dot { display: inline-block; width: 8px; height: 8px; margin: 0 7px 1px 0; border-radius: 50%; vertical-align: middle; }
+.more-note { margin: var(--space-2) 0 0; color: var(--fg-muted); font-size: var(--font-size-xs); }
+.upcoming-when.is-late { color: var(--red-700); }
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .vaccines .record-list-head .checklist-progress .progress { width: 80px; }
+}
+/* Window-sized: "All batches" and "Next up" share the side column equally. */
+.vaccines.is-fit .record-aside { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); }
+.vaccines .batch-pick { min-height: 48px; padding-block: 4px; }
+/* The checklist toolbar stays on one line on laptops: a narrower search, and a batch name cut short with "…". */
+@media (min-width: 641px) {
+  .vaccines .search-input { flex-basis: 150px; }
+  .vaccines .data-toolbar-end .select-button { max-width: 270px; }
+}
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .vaccines .toolbar-select .select-button { min-width: 140px; }
+  .vaccines .data-toolbar-end .select-button { max-width: 230px; }
+  .vaccines .batch-pick .survival-cell-bar { display: none; }
+}
+/* Phones: each vaccine reads as one card: the tick beside the name and note,
+   then its age and status on the next line. */
+@media (max-width: 640px) {
+  .vaccines .table-stack tbody tr { grid-template-columns: 32px auto minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-3); }
+  .vaccines .table-stack td:nth-child(1) { grid-row: 1 / span 2; grid-column: 1; padding-top: 2px; }
+  .vaccines .table-stack td:nth-child(2) { grid-row: 1; grid-column: 2 / -1; }
+  .vaccines .table-stack td:nth-child(3) { display: block; grid-row: 2; grid-column: 2; align-self: center; }
+  .vaccines .table-stack .age-chip { display: inline-block; }
+  .vaccines .table-stack td:nth-child(4) { grid-row: 2; grid-column: 3; }
+  .vaccines .table-stack td:nth-child(n + 2)::before { display: none; }
+  .vaccines .table-stack .vaccine-cell strong, .vaccines .table-stack .vaccine-cell > span { white-space: normal; }
+  .vaccines .table-stack .status-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); }
+}
+/* Phones: stacked rows take their own height (the fixed row height is for the paged table). */
+@media (max-width: 640px) {
+  .record-table tbody td { height: auto; padding-block: 0; }
+}
+
+/* Feeding: the feed-by-batch table */
+.record-list-hint { margin: 0; color: var(--fg-muted); font-size: var(--font-size-xs); }
+.feed-bar { display: block; width: 56px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--neutral-100); }
+.feed-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--amber-500) 55%, #fff), var(--amber-500)); }
+.feed-total { display: inline-grid; justify-items: end; gap: 3px; }
+.feed-total strong { color: var(--fg-default); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.feed-share { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+.feed-share .feed-bar { width: 44px; height: 5px; }
+.feed-times { display: inline-grid; grid-template-columns: repeat(3, auto); gap: var(--space-2); }
+.feed-times > span { display: grid; gap: 1px; padding-left: var(--space-2); border-left: 2px solid var(--neutral-200); }
+.feed-times-label { color: var(--fg-muted); font-size: 11px; font-weight: var(--weight-medium); white-space: nowrap; }
+.feed-times strong { color: var(--fg-secondary); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Feeding: the day's feed by feeding time */
+.feed-time-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.feed-time { --time-color: var(--amber-500); display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 8px var(--space-3); border-radius: var(--radius-md); background: var(--neutral-50); }
+.feed-time.is-afternoon { --time-color: #e8590c; }
+.feed-time.is-evening { --time-color: #7c4dff; }
+.feed-time-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--time-color) 14%, #fff); color: var(--time-color); }
+.feed-time-text { display: grid; gap: 6px; min-width: 0; }
+.feed-time-text strong { color: var(--fg-default); font-size: var(--font-size-sm); }
+.feed-time-text .feed-bar { width: 100%; max-width: 120px; }
+.feed-time-text .feed-bar i { background: var(--time-color); }
+.feed-time-value { display: grid; justify-items: end; gap: 1px; }
+.feed-time-value strong { color: var(--fg-default); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.feed-time-value span { color: var(--fg-muted); font-size: var(--font-size-xs); white-space: nowrap; }
+.metric-card-unit { margin-left: 2px; font-size: .55em; font-weight: var(--weight-semibold); opacity: .85; }
+.feed-times > span { min-width: 44px; }
+/* Laptops: the share bar and then the batch icon make way. */
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .feeding .feed-share .feed-bar { display: none; }
+  .feeding .feed-time { padding-block: 6px; }
+}
+@media (min-width: 1201px) and (max-width: 1300px) {
+  .feeding .bird-batch-icon { display: none; }
+}
+/* Feeding: the ring is small by default (shared with Mortality), so its words
+   under the total are hidden; tall, wide windows get the full-size ring. */
+.feeding .donut-chart-center span { display: none; }
+@media (min-width: 1501px) and (min-height: 900px) {
+  .feeding .donut-chart { grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-4); }
+  .feeding .donut-chart-ring { width: 140px; }
+  .feeding .donut-chart-center span { display: block; }
+}
+/* Phones: the daily feed reads from the start like the other values. */
+@media (max-width: 640px) {
+  .feeding .table-stack .feed-total { justify-items: start; }
 }

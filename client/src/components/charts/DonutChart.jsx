@@ -5,6 +5,8 @@
 //   centerLabel  the words under the total in the middle ("Live birds")
 //   icon         an optional lucide icon shown above the total
 //   caption      names the chart for screen readers, who also get a table
+//   shareInLegend  true to show each part's share after its value ("89 · 26%")
+//                  instead of in a column of its own, for a narrow legend
 // Pointing at a part (or its legend row) brings it forward and shows its value
 // in the middle; the legend can be read with the keyboard too.
 import { useState } from "react";
@@ -14,7 +16,7 @@ const STROKE = 16;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const GAP = 1.2; // length cut from each part, so the parts are separated by a hairline of surface
 
-export default function DonutChart({ segments, formatValue = (value) => value.toLocaleString(), centerLabel, icon: Icon, caption }) {
+export default function DonutChart({ segments, formatValue = (value) => value.toLocaleString(), centerLabel, icon: Icon, caption, shareInLegend = false }) {
   const [active, setActive] = useState(null);
   const total = segments.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
   const visible = segments.filter((item) => item.value > 0);
@@ -68,9 +70,9 @@ export default function DonutChart({ segments, formatValue = (value) => value.to
             <span className="donut-chart-swatch" style={{ background: item.color }} aria-hidden="true" />
             <span className="donut-chart-name">
               <strong>{item.label}</strong>
-              <span>{formatValue(item.value)}</span>
+              <span>{formatValue(item.value)}{shareInLegend && ` · ${share(item.value)}%`}</span>
             </span>
-            <span className="donut-chart-share">{share(item.value)}%</span>
+            {!shareInLegend && <span className="donut-chart-share">{share(item.value)}%</span>}
           </li>
         ))}
       </ul>

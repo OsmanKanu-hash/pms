@@ -63,17 +63,22 @@ export function useFitToWindow(watch) {
 
 // How many items of a list fit in its box while the page is window-sized
 // (null otherwise, to show them all). itemHeight includes the gap after an item.
-export function useItemsThatFit(fit, itemHeight) {
+// reserve is room kept under the items (e.g. for a "+2 more" link) when not
+// all of them fit; total is how many items there are.
+export function useItemsThatFit(fit, itemHeight, { reserve = 0, total = Infinity } = {}) {
   const ref = useRef(null);
   const [count, setCount] = useState(null);
   useLayoutEffect(() => {
     const box = ref.current;
     if (!fit || !box) return setCount(null);
-    const measure = () => setCount(Math.max(1, Math.floor((box.clientHeight + 8) / itemHeight)));
+    const measure = () => {
+      const all = Math.floor((box.clientHeight + 8) / itemHeight);
+      setCount(all >= total ? all : Math.max(1, Math.floor((box.clientHeight + 8 - reserve) / itemHeight)));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [fit, itemHeight]);
+  }, [fit, itemHeight, reserve, total]);
   return [ref, count];
 }
