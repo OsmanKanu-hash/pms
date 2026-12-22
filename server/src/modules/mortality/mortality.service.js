@@ -2,6 +2,8 @@
 import { withTransaction } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { findByIdForUpdate } from "../batches/batches.repository.js";
+import { changesBetween, fields, summaries } from "../audit/audit.describe.js";
+import * as audit from "../audit/audit.service.js";
 import * as repository from "./mortality.repository.js";
 
 export function list() {
@@ -28,19 +30,37 @@ export function create(data, user) {
   return withTransaction(async (client) => {
     await assertFitsBatch(data, null, client);
     const id = await repository.insert(data, user.id, client);
-    return repository.findById(id, client);
+    const record = await repository.findById(id, client);
+    await audit.record(user, {
+      action: "create", area: "mortality", recordId: id,
+      summary: summaries.mortality.create(record), changes: changesBetween(null, fields.mortality(record)),
+    }, client);
+    return record;
   });
 }
 
-export function update(id, data) {
+export function update(id, data, user) {
   return withTransaction(async (client) => {
-    if (!(await repository.findById(id, client))) throw AppError.notFound("Mortality record not found.");
+    const before = await repository.findById(id, client);
+    if (!before) throw AppError.notFound("Mortality record not found.");
     await assertFitsBatch(data, id, client);
     await repository.update(id, data, client);
-    return repository.findById(id, client);
+    const after = await repository.findById(id, client);
+    await audit.record(user, {
+      action: "update", area: "mortality", recordId: id,
+      summary: summaries.mortality.update(after), changes: changesBetween(fields.mortality(before), fields.mortality(after)),
+    }, client);
+    return after;
   });
 }
 
-export async function remove(id) {
-  if (!(await repository.remove(id))) throw AppError.notFound("Mortality record not found.");
+export function remove(id, user) {
+  return withTransaction(async (client) => {
+    const record = await repository.findById(id, client);
+    if (!record || !(await repository.remove(id, client))) throw AppError.notFound("Mortality record not found.");
+    await audit.record(user, {
+      action: "delete", area: "mortality", recordId: id,
+      summary: summaries.mortality.delete(record), changes: changesBetween(fields.mortality(record), null),
+    }, client);
+  });
 }

@@ -10,9 +10,9 @@ export function create(ctx) {
 }
 
 export function update(ctx) {
-  return service.update(ctx.params.id, ctx.body);
+  return service.update(ctx.params.id, ctx.body, ctx.user);
 }
 
 export function remove(ctx) {
-  return service.remove(ctx.params.id);
+  return service.remove(ctx.params.id, ctx.user);
 }

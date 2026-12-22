@@ -9,6 +9,7 @@ import {
   CircleDollarSign,
   Egg,
   Home,
+  ScrollText,
   Skull,
   Sprout,
   Users,
@@ -42,6 +43,7 @@ export const pages = [
   { area: "income", path: "/finance", label: "Finance", icon: CircleDollarSign, group: "finance", description: "Money coming in and going out, and what the farm keeps." },
   { area: "notes", path: "/notes", label: "Notes", icon: BookOpen, group: "resources", description: "Practical guidance for day-to-day farm work." },
   { area: "access", path: "/team", label: "Team", icon: Users, group: "admin", description: "Who can sign in, and what each role can see and change." },
+  { area: "audit", path: "/audit-log", label: "Audit log", icon: ScrollText, group: "admin", description: "Every change, sign-in and sign-out, with who did it and when. Entries cannot be edited or deleted." },
 ];
 
 export function pageForPath(pathname) {

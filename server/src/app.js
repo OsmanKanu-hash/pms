@@ -6,6 +6,7 @@ import { createRouter } from "./core/router.js";
 import { serveStatic } from "./core/static.js";
 import { handleError } from "./middleware/errorHandler.js";
 import { registerAnalysisRoutes } from "./modules/analysis/analysis.routes.js";
+import { registerAuditRoutes } from "./modules/audit/audit.routes.js";
 import { registerAuthRoutes } from "./modules/auth/auth.routes.js";
 import { registerFeedingRoutes } from "./modules/feeding/feeding.routes.js";
 import { registerBatchRoutes } from "./modules/batches/batches.routes.js";
@@ -47,6 +48,7 @@ export function createApp() {
   registerFormulaRoutes(router);
   registerFeedingRoutes(router);
   registerAnalysisRoutes(router);
+  registerAuditRoutes(router);
 
   return async function handleRequest(req, res) {
     logRequest(req, res);

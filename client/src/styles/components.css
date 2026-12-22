@@ -355,26 +355,6 @@
 .mix-total.is-over .progress-fill { background: var(--danger-solid); }
 .mix-total.is-complete { background: var(--success-bg); color: var(--success-fg); }
 
-/* ---------- Notes ---------- */
-.note-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
-.note-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--space-2); height: 100%; padding: var(--space-6); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-card); box-shadow: var(--shadow-xs); color: var(--fg-default); text-decoration: none; transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
-.note-card:hover { border-color: var(--border-color-strong); box-shadow: var(--shadow-sm); }
-.note-card-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: var(--space-2); border-radius: var(--radius-md); background: var(--brand-50); color: var(--brand-700); }
-.note-card-title { font-size: var(--font-size-md); font-weight: var(--weight-semibold); }
-.note-card-excerpt { display: -webkit-box; overflow: hidden; color: var(--fg-muted); font-size: var(--font-size-base); line-height: var(--leading-normal); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
-.note-card-meta { margin-top: var(--space-2); color: var(--fg-muted); font-size: var(--font-size-sm); }
-.note-article { padding: var(--space-8); }
-.note-back { margin-bottom: var(--space-5); }
-.note-article-header { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); }
-.note-article-header .note-card-icon { width: 44px; height: 44px; margin: 0; }
-.note-article-header h2 { margin: 0; color: var(--fg-default); font-size: var(--font-size-2xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); }
-.note-article-header h2:focus { outline: none; }
-.note-article-header p { margin: var(--space-1) 0 0; color: var(--fg-muted); font-size: var(--font-size-sm); }
-.note-links { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.note-links a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); margin: 0 calc(var(--space-3) * -1); border-radius: var(--radius-md); color: var(--fg-secondary); font-size: var(--font-size-base); text-decoration: none; }
-.note-links a:hover { background: var(--surface-hover); color: var(--fg-default); }
-.note-links svg { flex: 0 0 auto; color: var(--fg-subtle); }
-
 /* ---------- Vaccines: the checklist progress bar ---------- */
 .checklist-progress .progress { width: 120px; }
 
@@ -386,7 +366,6 @@
 
 @media (max-width: 520px) {
   .mix-head, .mix-row { grid-template-columns: minmax(0, 1fr) 96px 40px; }
-  .note-article { padding: var(--space-5); }
 
   .checklist-progress .progress { flex: 1; width: auto; }
 
@@ -1391,3 +1370,63 @@ td.numeric .two-line { justify-items: end; }
   .guide-pager { grid-template-columns: minmax(0, 1fr); }
   .guide-pager-gap { display: none; }
 }
+
+/* Audit log: read-only activity, newest first */
+.audit-readonly { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--neutral-100); box-shadow: inset 0 0 0 1px var(--neutral-200); color: var(--fg-secondary); font-size: var(--font-size-xs); font-weight: var(--weight-semibold); white-space: nowrap; }
+.audit-actor { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.audit-actor .avatar { width: 34px; height: 34px; }
+.audit-actor.is-unknown .avatar { background: var(--neutral-100); box-shadow: inset 0 0 0 1px var(--neutral-200); color: var(--fg-muted); }
+.audit-actor .two-line { min-width: 0; }
+.audit-actor .two-line strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audit-action { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: var(--font-size-xs); font-weight: var(--weight-semibold); white-space: nowrap; }
+.audit-action.is-create { background: var(--brand-50); box-shadow: inset 0 0 0 1px rgba(47, 138, 87, .2); color: var(--brand-800); }
+.audit-action.is-update { background: var(--blue-50); box-shadow: inset 0 0 0 1px var(--blue-100); color: var(--blue-700); }
+.audit-action.is-delete, .audit-action.is-alert { background: var(--red-50); box-shadow: inset 0 0 0 1px var(--red-100); color: var(--red-700); }
+.audit-action.is-archive { background: var(--amber-50); box-shadow: inset 0 0 0 1px rgba(217, 154, 30, .25); color: var(--amber-700); }
+.audit-action.is-session { background: var(--neutral-100); color: var(--fg-secondary); }
+/* The page is one full-width table; the date is its only filter. */
+.record-page.audit .record-layout { grid-template-columns: minmax(0, 1fr); }
+.audit-dates label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--fg-secondary); font-size: var(--font-size-sm); font-weight: var(--weight-medium); }
+.audit-dates input { width: auto; }
+.audit-date, .audit-user { color: var(--fg-default); font-weight: var(--weight-semibold); }
+.audit-area { display: inline-flex; align-items: center; gap: 6px; }
+.audit-area svg { flex: 0 0 auto; color: var(--fg-muted); }
+.audit-summary { color: var(--fg-default); }
+.audit .record-table { --record-row-height: 52px; }
+@media (max-height: 800px) {
+  .record-page.audit.is-fit:not(.formulas) .record-table { --record-row-height: 50px; }
+}
+/* Fixed columns, so a long summary is cut short with "…" instead of widening
+   the table. Below its minimum width the table scrolls sideways. */
+@media (min-width: 641px) {
+  .audit .record-table table { min-width: 920px; table-layout: fixed; }
+  .audit .record-table th:nth-child(1) { width: 122px; }
+  .audit .record-table th:nth-child(2) { width: 86px; }
+  .audit .record-table th:nth-child(3) { width: 13%; }
+  .audit .record-table th:nth-child(4) { width: 116px; }
+  .audit .record-table th:nth-child(5) { width: 138px; }
+  .audit .record-table th:nth-child(6) { width: 102px; }
+  .audit .record-table th.actions-cell { width: 56px; }
+  .audit-user, .audit-summary { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  .audit-dates label { flex: 1 1 130px; flex-direction: column; align-items: stretch; gap: 4px; }
+  .audit-dates input { width: 100%; }
+  .audit .table-stack td { min-width: 0; overflow-wrap: anywhere; }
+  .audit .table-stack .audit-action { justify-self: start; }
+  .audit .table-stack td:nth-child(7) { grid-column: 1 / -1; }
+}
+/* The details dialog */
+.audit-detail { display: grid; gap: var(--space-4); }
+.audit-detail-summary { margin: 0; color: var(--fg-default); font-size: var(--font-size-md); line-height: var(--leading-normal); }
+.audit-changes { width: 100%; border: 1px solid var(--border-color); border-collapse: separate; border-spacing: 0; border-radius: var(--radius-md); overflow: hidden; font-size: var(--font-size-sm); }
+.audit-changes thead { position: static; background: var(--surface-subtle); }
+.audit-changes th, .audit-changes td { padding: 8px 12px; border-top: 1px solid var(--border-color-subtle); border-bottom: 0; text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+.audit-changes thead th { border-top: 0; }
+.audit-changes tbody th { width: 34%; color: var(--fg-secondary); font-size: var(--font-size-sm); font-weight: var(--weight-medium); }
+.audit-changes tbody tr:first-child > * { border-top: 1px solid var(--border-color-subtle); }
+.audit-changes tbody tr:hover { background: transparent; }
+.audit-changes .is-before { color: var(--fg-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--red-700) 45%, transparent); }
+.audit-changes .is-after { color: var(--fg-default); font-weight: var(--weight-semibold); }
+.audit-detail-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--fg-muted); font-size: var(--font-size-xs); }
+.audit-detail .form-actions { margin-top: 0; }

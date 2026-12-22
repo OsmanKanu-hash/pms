@@ -2,6 +2,8 @@
 import { withTransaction } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { currentAgeDays } from "../../utils/dates.js";
+import { changesBetween, fields, summaries } from "../audit/audit.describe.js";
+import * as audit from "../audit/audit.service.js";
 import { moveToBirdType as moveVaccinationsToBirdType } from "../vaccines/vaccines.repository.js";
 import * as repository from "./batches.repository.js";
 
@@ -21,11 +23,18 @@ export async function list(options) {
 }
 
 export async function create(data, user) {
-  const id = await repository.insert(data, user.id);
-  return describe(await repository.findById(id));
+  return withTransaction(async (client) => {
+    const id = await repository.insert(data, user.id, client);
+    const batch = describe(await repository.findById(id, client));
+    await audit.record(user, {
+      action: "create", area: "birds", recordId: id,
+      summary: summaries.batch.create(batch), changes: changesBetween(null, fields.batch(batch)),
+    }, client);
+    return batch;
+  });
 }
 
-export async function update(id, data) {
+export async function update(id, data, user) {
   return withTransaction(async (client) => {
     const batch = await repository.findByIdForUpdate(id, client);
     if (!batch) throw AppError.notFound("Batch not found.");
@@ -45,20 +54,35 @@ export async function update(id, data) {
 
     await repository.update(id, data, client);
     if (data.birdType !== batch.birdType) await moveVaccinationsToBirdType(id, data.birdType, client);
-    return describe(await repository.findById(id, client));
+    const updated = describe(await repository.findById(id, client));
+    await audit.record(user, {
+      action: "update", area: "birds", recordId: id,
+      summary: summaries.batch.update(updated), changes: changesBetween(fields.batch(current), fields.batch(updated)),
+    }, client);
+    return updated;
   });
 }
 
 // A batch with history (egg, mortality or vaccination records) is archived so
 // its records survive; an empty one is deleted.
-export async function remove(id) {
-  const batch = await repository.findById(id);
-  if (!batch) throw AppError.notFound("Batch not found.");
-  const records = await repository.countRecords(id);
-  if (records.mortality + records.eggs + records.vaccinations > 0) {
-    await repository.archive(id);
-    return { archived: true };
-  }
-  await repository.remove(id);
-  return { archived: false };
+export async function remove(id, user) {
+  return withTransaction(async (client) => {
+    const batch = await repository.findById(id, client);
+    if (!batch) throw AppError.notFound("Batch not found.");
+    const records = await repository.countRecords(id, client);
+    if (records.mortality + records.eggs + records.vaccinations > 0) {
+      await repository.archive(id, client);
+      await audit.record(user, {
+        action: "archive", area: "birds", recordId: id,
+        summary: summaries.batch.archive(batch), changes: [{ field: "Status", from: "Active", to: "Archived" }],
+      }, client);
+      return { archived: true };
+    }
+    await repository.remove(id, client);
+    await audit.record(user, {
+      action: "delete", area: "birds", recordId: id,
+      summary: summaries.batch.delete(batch), changes: changesBetween(fields.batch(batch), null),
+    }, client);
+    return { archived: false };
+  });
 }

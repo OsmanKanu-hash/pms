@@ -16,20 +16,23 @@ export async function scheduleForBatch(batchId, birdType, exec = db) {
 }
 
 export async function findVaccine(vaccineId, exec = db) {
-  const { rows } = await exec.query(`select id, bird_type as "birdType" from vaccine_schedule where id = $1`, [vaccineId]);
+  const { rows } = await exec.query(`select id, bird_type as "birdType", name, age_label as "ageLabel" from vaccine_schedule where id = $1`, [vaccineId]);
   return rows[0] ?? null;
 }
 
+// Both return true when something changed (false if it was already so).
 export async function markCompleted(batchId, vaccineId, userId, exec = db) {
-  await exec.query(
+  const { rowCount } = await exec.query(
     `insert into batch_vaccinations (batch_id, vaccine_id, completed_by) values ($1, $2, $3)
      on conflict (batch_id, vaccine_id) do nothing`,
     [batchId, vaccineId, userId],
   );
+  return rowCount > 0;
 }
 
 export async function markNotCompleted(batchId, vaccineId, exec = db) {
-  await exec.query("delete from batch_vaccinations where batch_id = $1 and vaccine_id = $2", [batchId, vaccineId]);
+  const { rowCount } = await exec.query("delete from batch_vaccinations where batch_id = $1 and vaccine_id = $2", [batchId, vaccineId]);
+  return rowCount > 0;
 }
 
 // When a batch changes bird type, moves its completed vaccines to the same

@@ -18,6 +18,7 @@ export const AREAS = [
   "formula",
   "notes",
   "access",
+  "audit",
 ];
 
 export const BIRD_TYPES = ["Broilers", "Layers", "Noilers"];
@@ -34,7 +35,7 @@ export const ROLES = [
     id: "manager",
     label: "Farm Manager",
     description: "Manage all farm operations and reports, without changing user access.",
-    read: AREAS.filter((area) => area !== "access"),
+    read: AREAS.filter((area) => area !== "access" && area !== "audit"),
     write: ["income", "expenditure", "birds", "eggs", "mortality", "vaccines", "formula"],
   },
   {

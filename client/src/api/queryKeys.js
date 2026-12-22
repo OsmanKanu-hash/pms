@@ -10,6 +10,9 @@ export const queryKeys = {
   transactions: (kind) => ["transactions", kind],
   vaccinations: (batchId) => ["vaccinations", batchId],
   formulas: ["formulas"],
+  // The audit log is read-only; it refreshes with everything else after a save.
+  auditLog: (params) => ["audit-log", params],
+  auditOverview: ["audit-log", "overview"],
   // Figures calculated by the server.
   summary: ["summary"],
   feedPlan: ["feed-plan"],

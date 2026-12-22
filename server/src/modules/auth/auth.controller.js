@@ -12,7 +12,7 @@ export async function login(ctx) {
 }
 
 export async function logout(ctx) {
-  await service.logout(ctx.sessionToken);
+  await service.logout(ctx.sessionToken, ctx.user);
   ctx.res.setHeader("Set-Cookie", serializeCookie(service.SESSION_COOKIE, "", { maxAgeSeconds: 0, secure: env.isProduction }));
   return { ok: true };
 }

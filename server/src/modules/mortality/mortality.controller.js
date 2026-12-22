@@ -10,10 +10,10 @@ export function create(ctx) {
 }
 
 export function update(ctx) {
-  return service.update(ctx.params.id, ctx.body);
+  return service.update(ctx.params.id, ctx.body, ctx.user);
 }
 
 export async function remove(ctx) {
-  await service.remove(ctx.params.id);
+  await service.remove(ctx.params.id, ctx.user);
   return { ok: true };
 }

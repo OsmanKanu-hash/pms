@@ -3,6 +3,8 @@ import { withTransaction } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { findByIdForUpdate } from "../batches/batches.repository.js";
 import { sumDeaths } from "../mortality/mortality.repository.js";
+import { changesBetween, fields, summaries } from "../audit/audit.describe.js";
+import * as audit from "../audit/audit.service.js";
 import * as repository from "./eggs.repository.js";
 
 export function list() {
@@ -40,25 +42,43 @@ export async function create(data, user) {
   try {
     return await withTransaction(async (client) => {
       const id = await repository.insert(await withLayersAlive(data, client), user.id, client);
-      return repository.findById(id, client);
+      const record = await repository.findById(id, client);
+      await audit.record(user, {
+        action: "create", area: "eggs", recordId: id,
+        summary: summaries.eggs.create(record), changes: changesBetween(null, fields.eggs(record)),
+      }, client);
+      return record;
     });
   } catch (error) {
     throw explainDuplicate(error);
   }
 }
 
-export async function update(id, data) {
+export async function update(id, data, user) {
   try {
     return await withTransaction(async (client) => {
-      if (!(await repository.findById(id, client))) throw AppError.notFound("Egg record not found.");
+      const before = await repository.findById(id, client);
+      if (!before) throw AppError.notFound("Egg record not found.");
       await repository.update(id, await withLayersAlive(data, client), client);
-      return repository.findById(id, client);
+      const after = await repository.findById(id, client);
+      await audit.record(user, {
+        action: "update", area: "eggs", recordId: id,
+        summary: summaries.eggs.update(after), changes: changesBetween(fields.eggs(before), fields.eggs(after)),
+      }, client);
+      return after;
     });
   } catch (error) {
     throw explainDuplicate(error);
   }
 }
 
-export async function remove(id) {
-  if (!(await repository.remove(id))) throw AppError.notFound("Egg record not found.");
+export function remove(id, user) {
+  return withTransaction(async (client) => {
+    const record = await repository.findById(id, client);
+    if (!record || !(await repository.remove(id, client))) throw AppError.notFound("Egg record not found.");
+    await audit.record(user, {
+      action: "delete", area: "eggs", recordId: id,
+      summary: summaries.eggs.delete(record), changes: changesBetween(fields.eggs(record), null),
+    }, client);
+  });
 }
