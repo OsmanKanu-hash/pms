@@ -1,10 +1,14 @@
 import { z } from "zod";
+import { passwordProblem } from "../../../../shared/validation.js";
 import { roleField, textField } from "../../utils/fields.js";
 
 const passwordField = z
   .string("Enter a password.")
-  .min(8, "The password must be at least 8 characters.")
-  .max(200, "The password is too long.");
+  .max(200, "The password is too long.")
+  .superRefine((value, ctx) => {
+    const message = passwordProblem(value);
+    if (message) ctx.addIssue({ code: "custom", message });
+  });
 
 export const createUserSchema = z.object({
   name: textField("the team member's name"),
@@ -17,5 +21,5 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   name: textField("the team member's name"),
   role: roleField,
-  password: z.union([passwordField, z.literal("")]).optional(),
+  password: z.union([z.literal(""), passwordField]).optional(),
 });

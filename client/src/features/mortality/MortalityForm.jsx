@@ -1,6 +1,7 @@
 // Add / edit form for a mortality record, shown in the Mortality page dialog.
 // editor comes from useRecordDialog. knownCauses are causes already recorded,
 // offered as suggestions so the same cause is written the same way each time.
+import { EARLIEST_DATE } from "@shared/validation.js";
 import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
@@ -30,7 +31,7 @@ export default function MortalityForm({ editor, batches, knownCauses }) {
           />
         </Field>
         <Field label="Date" error={errors.recordedOn}>
-          <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
+          <input type="date" min={EARLIEST_DATE} max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
         </Field>
         <Field label="Dead birds" error={errors.deaths}>
           <input type="number" min="1" step="1" inputMode="numeric" placeholder="e.g. 3" value={values.deaths} onChange={field("deaths")} />

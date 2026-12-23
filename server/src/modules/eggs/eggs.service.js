@@ -1,6 +1,7 @@
 // Rules for egg records.
 import { withTransaction } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import { messages } from "../../utils/entryMessages.js";
 import { findByIdForUpdate } from "../batches/batches.repository.js";
 import { sumDeaths } from "../mortality/mortality.repository.js";
 import { changesBetween, fields, summaries } from "../audit/audit.describe.js";
@@ -16,24 +17,24 @@ export function list() {
 // the production percentage of an old entry never changes afterwards.
 async function withLayersAlive(data, client) {
   const batch = await findByIdForUpdate(data.batchId, client);
-  if (!batch) throw AppError.badRequest("Choose a layer batch.");
-  if (batch.birdType !== "Layers") throw AppError.badRequest("Eggs can only be recorded for a Layers batch.");
-  if (batch.status !== "active") throw AppError.badRequest("This batch is archived.");
+  if (!batch) throw AppError.forField("batchId", messages.batchGone());
+  if (batch.birdType !== "Layers") throw AppError.forField("batchId", messages.notLayers(batch.birdType));
+  if (batch.status !== "active") throw AppError.forField("batchId", messages.batchArchived());
   if (data.recordedOn < batch.arrivalDate) {
-    throw AppError.badRequest(`This batch arrived on ${batch.arrivalDate}; the date cannot be earlier.`);
+    throw AppError.forField("recordedOn", messages.beforeArrival(batch.arrivalDate));
   }
   const deaths = await sumDeaths(data.batchId, { upToDate: data.recordedOn }, client);
   const layersAliveOnDate = batch.initialCount - deaths;
-  if (layersAliveOnDate <= 0) throw AppError.badRequest("This batch had no layers alive on that date.");
+  if (layersAliveOnDate <= 0) throw AppError.forField("recordedOn", messages.noneAlive(data.recordedOn));
   if (data.eggs > layersAliveOnDate) {
-    throw AppError.badRequest(`Eggs produced (${data.eggs}) is more than the ${layersAliveOnDate} layers alive in this batch on that date.`);
+    throw AppError.forField("eggs", messages.moreEggsThanLayers(data.eggs, layersAliveOnDate, data.recordedOn));
   }
   return { ...data, layersAliveOnDate };
 }
 
-function explainDuplicate(error) {
+function explainDuplicate(error, data) {
   if (error.code === "23505") {
-    return AppError.conflict("This batch already has an egg record for that date. Edit the existing record instead.");
+    return AppError.forField("recordedOn", messages.eggsAlreadyRecorded(data.recordedOn), 409);
   }
   return error;
 }
@@ -50,7 +51,7 @@ export async function create(data, user) {
       return record;
     });
   } catch (error) {
-    throw explainDuplicate(error);
+    throw explainDuplicate(error, data);
   }
 }
 
@@ -68,7 +69,7 @@ export async function update(id, data, user) {
       return after;
     });
   } catch (error) {
-    throw explainDuplicate(error);
+    throw explainDuplicate(error, data);
   }
 }
 

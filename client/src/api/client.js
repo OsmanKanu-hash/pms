@@ -2,10 +2,12 @@
 // api.get / api.post / api.put / api.delete.
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  // details: [{ field, message }] when the server says which fields are wrong.
+  constructor(message, status, details = []) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -47,7 +49,7 @@ async function request(method, path, body) {
 
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith("/auth/")) onUnauthorized?.();
-    throw new ApiError(data?.error ?? "Something went wrong. Please try again.", response.status);
+    throw new ApiError(data?.error ?? "Something went wrong. Please try again.", response.status, data?.details ?? []);
   }
   return data;
 }

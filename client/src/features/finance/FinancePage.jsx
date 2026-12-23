@@ -26,6 +26,8 @@ import { useFitToWindow } from "../../hooks/useFitToWindow.js";
 import { useListControls } from "../../hooks/useListControls.js";
 import { useRecordDialog } from "../../hooks/useRecordDialog.js";
 import PageActions from "../../layout/PageActions.jsx";
+import { hasTwoDecimalsAtMost } from "@shared/validation.js";
+import { dateProblem } from "../../lib/entryChecks.js";
 import { formatAmount, formatLeones, formatNumber, longDate, today } from "../../lib/format.js";
 import TransactionForm from "./TransactionForm.jsx";
 import { useTransactionMutations, useTransactions } from "./useTransactions.js";
@@ -74,8 +76,8 @@ function validate(values) {
   const amount = Number(values.amount);
   return {
     category: !values.category.trim() && "Enter what this is for.",
-    recordedOn: (!values.recordedOn || values.recordedOn > today()) && "Choose today or an earlier date.",
-    amount: (values.amount === "" || !(amount > 0)) ? "Enter an amount greater than zero." : amount > MAX_AMOUNT && "The amount is too large.",
+    recordedOn: dateProblem(values.recordedOn),
+    amount: (values.amount === "" || !(amount > 0)) ? "Enter an amount greater than zero." : amount > MAX_AMOUNT ? "The amount cannot be more than Le 999,999,999,999. Check for extra digits." : !hasTwoDecimalsAtMost(amount) && "Use at most two decimal places.",
   };
 }
 

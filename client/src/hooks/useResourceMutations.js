@@ -1,5 +1,6 @@
 // Save and delete for one API resource, with the error message kept in state
-// so the page can show it.
+// so the page can show it. errorDetails says which fields the server refused,
+// as [{ field, message }]; it is empty when the problem is not about one field.
 //
 //   const { save, remove, error, clearError, isSaving } = useResourceMutations("/eggs");
 //   if (await save(form.editingId, payload)) form.reset();   // id null = create
@@ -11,12 +12,18 @@ import { queryKeys } from "../api/queryKeys.js";
 export function useResourceMutations(path) {
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
+  const [errorDetails, setErrorDetails] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
+
+  const clearError = useCallback(() => {
+    setError("");
+    setErrorDetails([]);
+  }, []);
 
   // Runs one request, refreshes every list, and reports success as true/false.
   const run = useCallback(
     async (action) => {
-      setError("");
+      clearError();
       setIsSaving(true);
       try {
         const result = await action();
@@ -34,12 +41,13 @@ export function useResourceMutations(path) {
         return result ?? true;
       } catch (requestError) {
         setError(requestError.message);
+        setErrorDetails(requestError.details ?? []);
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [queryClient],
+    [queryClient, clearError],
   );
 
   const save = useCallback(
@@ -47,7 +55,6 @@ export function useResourceMutations(path) {
     [path, run],
   );
   const remove = useCallback((id) => run(() => api.delete(`${path}/${id}`)), [path, run]);
-  const clearError = useCallback(() => setError(""), []);
 
-  return { save, remove, run, error, clearError, isSaving };
+  return { save, remove, run, error, errorDetails, clearError, isSaving };
 }

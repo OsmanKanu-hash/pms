@@ -17,7 +17,7 @@ export default function UserForm({ editor, isSelf }) {
 
   const passwordHint = isEditing
     ? isSelf ? "Leave blank to keep your password. Changing it signs you out." : "Leave blank to keep their current password."
-    : "At least 8 characters. Give it to them in person.";
+    : "At least 8 characters, with a letter and a number. Give it to them in person.";
   const roleHint = isSelf && isEditing ? "Changing your own role signs you out." : role?.description;
 
   return (

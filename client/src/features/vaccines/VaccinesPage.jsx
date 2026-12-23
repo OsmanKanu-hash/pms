@@ -1,8 +1,8 @@
 // Vaccines: farm-wide totals, the chosen batch's checklist as a table (tick a
 // vaccine off when it is given; search, filter by status, pages), every
 // batch's status at a glance and the next vaccines due across the farm. Same
-// layout as the Birds page, without a dialog: ticking a box is the whole
-// action. On a large enough window the page fills it exactly, and the
+// layout as the Birds page, without a form: ticking a box is the whole action,
+// with a warning first when the vaccine is not due within a week. On a large enough window the page fills it exactly, and the
 // checklist shows the vaccines that fit and pages through the rest.
 import { CalendarCheck, CalendarClock, CircleCheck, Circle, ClipboardList, Layers, ShieldCheck, Syringe, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { useAuth } from "../../auth/AuthContext.jsx";
 import Badge from "../../components/Badge.jsx";
 import Card from "../../components/Card.jsx";
 import CardHeading from "../../components/CardHeading.jsx";
+import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import HeadlineCard from "../../components/HeadlineCard.jsx";
 import ListToolbar from "../../components/ListToolbar.jsx";
@@ -131,7 +132,15 @@ export default function VaccinesPage() {
   const [batchBoxRef, batchesThatFit] = useItemsThatFit(fit, BATCH_ROW_HEIGHT, { reserve: MORE_LINK_HEIGHT, total: overviewBatches.length });
   const [nextBoxRef, nextThatFit] = useItemsThatFit(fit, NEXT_ROW_HEIGHT);
 
-  const toggle = async (item) => {
+  // The vaccine waiting for an answer to the "not due yet" warning.
+  const [earlyItem, setEarlyItem] = useState(null);
+
+  const toggle = (item) => {
+    if (item.status === "upcoming") setEarlyItem(item);
+    else void saveToggle(item);
+  };
+
+  const saveToggle = async (item) => {
     const completed = !item.completed;
     if (await setCompleted(item.vaccineId, completed)) {
       toast.success(completed ? `${item.name} marked as given.` : `${item.name} marked as not given.`);
@@ -354,6 +363,17 @@ export default function VaccinesPage() {
           </Card>
         </div>
       </div>
+
+      {earlyItem && (
+        <ConfirmDialog
+          title="This vaccine is not due yet"
+          message={`${earlyItem.name}: ${dueText(batch, earlyItem, todayKey).replace(/^Due/, "due")}. Mark it as given today anyway?`}
+          confirmLabel="Mark as given"
+          tone="primary"
+          onCancel={() => setEarlyItem(null)}
+          onConfirm={() => { setEarlyItem(null); void saveToggle(earlyItem); }}
+        />
+      )}
     </div>
   );
 }

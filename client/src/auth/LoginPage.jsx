@@ -1,20 +1,16 @@
-// Sign-in screen. On wide screens a brand panel sits beside the form; on
-// phones only the form shows, with the brand above it.
+// Sign-in screen. On wide screens a green panel with a farm scene sits beside
+// the form, which floats as a white card over pale hills with the brand at its
+// top; on phones only the card shows, on green.
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Egg, Eye, EyeOff, Syringe, Wallet } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Field from "../components/Field.jsx";
 import Notice from "../components/Notice.jsx";
 import { focusFirstInvalid } from "../hooks/useRecordDialog.js";
 import { BrandMark } from "../layout/Sidebar.jsx";
 import { brand } from "../lib/navigation.js";
 import { useAuth } from "./AuthContext.jsx";
-
-const HIGHLIGHTS = [
-  { icon: Egg, text: "Daily egg collection and laying rates for every layer batch" },
-  { icon: Syringe, text: "Vaccination schedules that show what is due and overdue" },
-  { icon: Wallet, text: "Income, spending and feed needs in one place" },
-];
+import FarmScene, { Hills } from "./FarmScene.jsx";
 
 export default function LoginPage() {
   const { user, isLoading, login } = useAuth();
@@ -61,20 +57,20 @@ export default function LoginPage() {
       <aside className="login-aside">
         <div className="login-aside-brand">
           <BrandMark />
-          <span>{brand.name}</span>
+          <span className="login-aside-name">
+            <strong>{brand.name}</strong>
+            <span>{brand.tagline}</span>
+          </span>
         </div>
         <div className="login-aside-body">
           <h2>Run the whole farm from one place.</h2>
-          <ul>
-            {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-              <li key={text}><span className="login-aside-icon"><Icon size={16} aria-hidden="true" /></span>{text}</li>
-            ))}
-          </ul>
+          <p>Eggs, vaccines, feed and money for every batch, recorded as the day happens.</p>
         </div>
-        <p className="login-aside-foot">{brand.tagline}</p>
+        <FarmScene />
       </aside>
 
       <main className="login-main">
+        <Hills />
         <form className="login-form" onSubmit={submit} noValidate>
           <div className="login-form-brand">
             <BrandMark />
@@ -87,7 +83,7 @@ export default function LoginPage() {
 
           <Notice tone="error">{error}</Notice>
 
-          <Field label="Email" error={errors.email}>
+          <Field label="Email" error={errors.email} prefix={<Mail size={18} />}>
             <input
               type="email" inputMode="email" autoComplete="username" autoFocus
               value={email}
@@ -97,6 +93,7 @@ export default function LoginPage() {
           <Field
             label="Password"
             error={errors.password}
+            prefix={<Lock size={18} />}
             hint={capsLock ? "Caps Lock is on." : undefined}
             action={
               <button

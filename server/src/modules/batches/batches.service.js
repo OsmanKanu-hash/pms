@@ -1,9 +1,11 @@
 // Rules for bird batches.
 import { withTransaction } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import { messages } from "../../utils/entryMessages.js";
 import { currentAgeDays } from "../../utils/dates.js";
 import { changesBetween, fields, summaries } from "../audit/audit.describe.js";
 import * as audit from "../audit/audit.service.js";
+import { findAboveAlive } from "../eggs/eggs.repository.js";
 import { moveToBirdType as moveVaccinationsToBirdType } from "../vaccines/vaccines.repository.js";
 import * as repository from "./batches.repository.js";
 
@@ -43,16 +45,20 @@ export async function update(id, data, user) {
     const current = await repository.findById(id, client);
     const records = await repository.countRecords(id, client);
     if (data.initialCount < current.deaths) {
-      throw AppError.badRequest(`This batch already has ${current.deaths} deaths recorded, so it cannot have fewer birds than that.`);
+      throw AppError.forField("initialCount", messages.fewerThanDeaths(current.deaths));
     }
     if (records.eggs > 0 && data.birdType !== "Layers") {
-      throw AppError.badRequest("This batch has egg records, so it must stay as Layers.");
+      throw AppError.forField("birdType", messages.mustStayLayers());
     }
     if (records.earliestRecord && data.arrivalDate > records.earliestRecord) {
-      throw AppError.badRequest(`This batch has records dated ${records.earliestRecord}, so it cannot arrive after that.`);
+      throw AppError.forField("arrivalDate", messages.arrivesAfterRecords(records.earliestRecord));
     }
 
     await repository.update(id, data, client);
+    const conflict = await findAboveAlive(id, client);
+    if (conflict) {
+      throw AppError.forField("initialCount", messages.tooFewForEggs(conflict, data.initialCount));
+    }
     if (data.birdType !== batch.birdType) await moveVaccinationsToBirdType(id, data.birdType, client);
     const updated = describe(await repository.findById(id, client));
     await audit.record(user, {

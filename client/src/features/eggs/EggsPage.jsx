@@ -22,6 +22,7 @@ import { useFitToWindow, useItemsThatFit } from "../../hooks/useFitToWindow.js";
 import { useListControls } from "../../hooks/useListControls.js";
 import { useRecordDialog } from "../../hooks/useRecordDialog.js";
 import PageActions from "../../layout/PageActions.jsx";
+import { dateProblem } from "../../lib/entryChecks.js";
 import { batchLabel, formatNumber, longDate, percentOf, shiftDate, today } from "../../lib/format.js";
 import { colorForBirdType } from "../birds/birdTypes.js";
 import { useBatches } from "../birds/useBatches.js";
@@ -44,7 +45,7 @@ function validate(values) {
   const eggs = Number(values.eggs);
   return {
     batchId: !values.batchId && "Choose the layer batch these eggs came from.",
-    recordedOn: (!values.recordedOn || values.recordedOn > today()) && "Choose today or an earlier date.",
+    recordedOn: dateProblem(values.recordedOn),
     eggs: (values.eggs === "" || eggs < 0 || !Number.isInteger(eggs)) && "Enter a whole number of eggs, 0 or more.",
   };
 }

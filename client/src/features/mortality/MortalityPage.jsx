@@ -23,6 +23,7 @@ import { useFitToWindow, useItemsThatFit } from "../../hooks/useFitToWindow.js";
 import { useListControls } from "../../hooks/useListControls.js";
 import { useRecordDialog } from "../../hooks/useRecordDialog.js";
 import PageActions from "../../layout/PageActions.jsx";
+import { dateProblem } from "../../lib/entryChecks.js";
 import { batchLabel, formatNumber, longDate, percentOf, shiftDate, today } from "../../lib/format.js";
 import { colorForBirdType } from "../birds/birdTypes.js";
 import { useBatches } from "../birds/useBatches.js";
@@ -47,7 +48,7 @@ function validate(values) {
   const deaths = Number(values.deaths);
   return {
     batchId: !values.batchId && "Choose the batch these birds belonged to.",
-    recordedOn: (!values.recordedOn || values.recordedOn > today()) && "Choose today or an earlier date.",
+    recordedOn: dateProblem(values.recordedOn),
     deaths: (!values.deaths || deaths < 1 || !Number.isInteger(deaths)) && "Enter a whole number of at least 1 bird.",
     cause: !values.cause.trim() && "Enter the cause of death, or \"Unknown\".",
   };

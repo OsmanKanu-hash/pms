@@ -1,5 +1,6 @@
 // Add / edit form for a day's egg collection, shown in the Eggs page dialog.
 // editor comes from useRecordDialog; layerBatches are the batches eggs can be recorded against.
+import { EARLIEST_DATE } from "@shared/validation.js";
 import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
@@ -29,7 +30,7 @@ export default function EggForm({ editor, layerBatches }) {
           />
         </Field>
         <Field label="Date collected" error={errors.recordedOn}>
-          <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
+          <input type="date" min={EARLIEST_DATE} max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
         </Field>
         <Field label="Eggs collected" error={errors.eggs}>
           <input type="number" min="0" step="1" inputMode="numeric" placeholder="e.g. 420" value={values.eggs} onChange={field("eggs")} />

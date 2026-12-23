@@ -21,6 +21,7 @@ import { useFitToWindow, useItemsThatFit } from "../../hooks/useFitToWindow.js";
 import { useListControls } from "../../hooks/useListControls.js";
 import { useRecordDialog } from "../../hooks/useRecordDialog.js";
 import PageActions from "../../layout/PageActions.jsx";
+import { dateProblem } from "../../lib/entryChecks.js";
 import { formatNumber, longDate, percentOf, shortDate, today } from "../../lib/format.js";
 import BatchForm from "./BatchForm.jsx";
 import { colorForBirdType, nextStage, stageFor } from "./birdTypes.js";
@@ -53,7 +54,7 @@ function validate(values) {
   const age = Number(values.ageAtArrivalWeeks);
   return {
     initialCount: (!values.initialCount || count < 1 || !Number.isInteger(count)) && "Enter a whole number of at least 1 bird.",
-    arrivalDate: (!values.arrivalDate || values.arrivalDate > today()) && "Choose today or an earlier date.",
+    arrivalDate: dateProblem(values.arrivalDate),
     ageAtArrivalWeeks: (values.ageAtArrivalWeeks === "" || age < 0 || !Number.isInteger(age)) && "Enter a whole number of weeks, starting at 0.",
   };
 }

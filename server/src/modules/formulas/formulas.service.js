@@ -1,6 +1,7 @@
 // Rules for feed formulas. A formula and its ingredients are saved together.
 import { withTransaction } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import { messages } from "../../utils/entryMessages.js";
 import { changesBetween, fields, summaries } from "../audit/audit.describe.js";
 import * as audit from "../audit/audit.service.js";
 import * as repository from "./formulas.repository.js";
@@ -11,12 +12,11 @@ export function list() {
 
 function assertIngredientsValid(ingredients) {
   const names = ingredients.map((ingredient) => ingredient.name.toLowerCase());
-  if (new Set(names).size !== names.length) {
-    throw AppError.badRequest("Each ingredient can appear only once in a formula.");
-  }
+  const repeated = ingredients.find((ingredient, index) => names.indexOf(ingredient.name.toLowerCase()) !== index);
+  if (repeated) throw AppError.forField("ingredients", messages.repeatedIngredient(repeated.name));
   const total = ingredients.reduce((sum, ingredient) => sum + ingredient.percent, 0);
   if (Math.abs(total - 100) > 0.01) {
-    throw AppError.badRequest(`The ingredients must add up to 100%. They currently add up to ${Number(total.toFixed(2))}%.`);
+    throw AppError.forField("ingredients", messages.sharesNotWhole(total));
   }
 }
 

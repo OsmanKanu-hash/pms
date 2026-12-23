@@ -1,6 +1,7 @@
 // Add / edit form for an income or expenditure record, shown in a dialog.
 // editor comes from useRecordDialog. knownTypes are types already used,
 // offered as suggestions so the same type is written the same way each time.
+import { EARLIEST_DATE } from "@shared/validation.js";
 import Field from "../../components/Field.jsx";
 import FormActions from "../../components/FormActions.jsx";
 import Notice from "../../components/Notice.jsx";
@@ -21,7 +22,7 @@ export default function TransactionForm({ editor, labels, knownTypes }) {
           {knownTypes.map((type) => <option key={type} value={type} />)}
         </datalist>
         <Field label="Date" error={errors.recordedOn}>
-          <input type="date" max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
+          <input type="date" min={EARLIEST_DATE} max={today()} value={values.recordedOn} onChange={field("recordedOn")} />
         </Field>
         <Field label="Amount" error={errors.amount} prefix="Le">
           <input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={values.amount} onChange={field("amount")} />

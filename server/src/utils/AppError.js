@@ -12,6 +12,12 @@ export class AppError extends Error {
     return new AppError(400, message, details);
   }
 
+  // A problem with one field of a form. The form shows the message beside the
+  // field with this name.
+  static forField(field, message, status = 400) {
+    return new AppError(status, message, [{ field, message }]);
+  }
+
   static unauthorized(message = "Please sign in.") {
     return new AppError(401, message);
   }

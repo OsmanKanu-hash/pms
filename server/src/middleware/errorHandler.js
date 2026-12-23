@@ -8,7 +8,7 @@ const DATABASE_ERRORS = {
   "22P02": [404, "Not found."], // malformed id in the URL
   "23505": [409, "A record with these details already exists."],
   "23503": [409, "This record is linked to other records and cannot be changed this way."],
-  "23514": [400, "One of the values is not allowed."],
+  "23514": [400, "One of the values is outside what the system allows. Check the numbers and dates, then try again."],
 };
 
 export function handleError(error, req, res) {

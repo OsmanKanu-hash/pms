@@ -6,6 +6,7 @@
 import { Eye, Filter, Minus, Pencil, Plus, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ROLES, getRole } from "@shared/permissions.js";
+import { passwordProblem } from "@shared/validation.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import Badge from "../../components/Badge.jsx";
 import Card from "../../components/Card.jsx";
@@ -32,9 +33,8 @@ function validate(values, isEditing) {
   return {
     name: !values.name.trim() && "Enter the team member's name.",
     email: !isEditing && (!values.email.trim() ? "Enter their email address." : !EMAIL.test(values.email.trim()) && "Enter a valid email address."),
-    password: isEditing
-      ? password !== "" && password.length < 8 && "Use at least 8 characters, or leave it blank."
-      : password.length < 8 && "Use at least 8 characters.",
+    // Blank keeps the current password when editing.
+    password: isEditing && password === "" ? "" : passwordProblem(password),
   };
 }
 
