@@ -4,10 +4,10 @@
 
 [[redirects]]
   from = "/api/*"
-  to = "https://pms-bakolo.onrender.com/:splat"
+  to = "https://pms-bakolo.onrender.com/api/:splat"
   status = 200
   force = true
-s
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
